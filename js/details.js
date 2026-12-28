@@ -43,6 +43,9 @@ function hourColumns(hours, timeZone, now) {
     );
     groups.at(-1).lastChild.append(column);
   }
+  // The first name doubles as the strip's heading, unless today is nearly over and there is no room
+  const first = groups[0];
+  if (first?.lastChild.children.length >= 3) first.firstChild.textContent = 'Next 24 hours';
   return groups;
 }
 
@@ -110,7 +113,7 @@ function renderChart(data, now) {
     box.querySelector('.key-snow').textContent = wintry;
     // Shorter words when there is one more, so the key stays on one line
     box.querySelector('.key-bar').textContent = wintry ? 'Rain' : 'Rain chance';
-    box.querySelector('.key-fell').textContent = wintry ? 'Fell' : 'Already fell';
+    box.querySelector('.key-fell').textContent = wintry ? 'Precip' : 'Rain';
     box.querySelector('.key-fell').hidden = !past.some(h => h.fell);
   };
   drawChart();
@@ -161,8 +164,9 @@ export function render(data) {
     icon.dataset.name = picture;
     icon.replaceChildren(...picture ? [drawIcon(picture)] : []);
   }
-  $('details-wind').textContent = ready ? current.wind : '';
-  $('details-source').textContent = updatedText(data) || (ready ? current.source ?? '' : '');
+  // When updates fail, how old the reading is matters more than the wind
+  $('details-wind').textContent = updatedText(data) || (ready ? current.wind : '');
+  $('details-source').textContent = ready ? current.source ?? '' : '';
 
   $('bar-summary').textContent = data.hours || data.tried.forecast
     ? summaryLine(data.hours, data.timeZone, now) : 'Loading forecast…';

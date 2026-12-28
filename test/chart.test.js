@@ -52,5 +52,5 @@ test('smooth line passes through every point and is flat at turning points', () 
 test('days a week or more away get a date', () => {
   const start = '2026-12-28T00:00:00-05:00'; // a Monday
   const names = daySpans(hoursFrom(start, 10 * 24), 'America/New_York', Date.parse(start)).map(d => d.name);
-  assert.deepEqual([names.length, names[6], names[7], names[9]], [10, 'Sunday', 'Monday, Jan 4', 'Wednesday, Jan 6']);
+  assert.deepEqual([names.length, names[6], names[7], names[9]], [10, 'Sunday', 'Mon, Jan 4', 'Wed, Jan 6']);
 });

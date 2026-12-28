@@ -8,7 +8,7 @@ const HOUR = 3_600_000;
 const NEAR_MILES = 10;
 const DAYS_SHOWN = 3;
 const HOURS_IN_VIEW = 30;
-const PLOT_HEIGHT = 64;
+const PLOT_HEIGHT = 54;
 const $ = id => document.getElementById(id);
 
 /** The nearest station as { id, name, miles }, or null if none is near. `list` holds [id, name, lat, lon]. */
@@ -49,7 +49,7 @@ export function levelAt(a, b, time) {
 }
 
 export function tideText([, next], timeZone) {
-  return `${next.high ? 'Coming in. High' : 'Going out. Low'} tide at ${clock(next.time, timeZone, true)}.`;
+  return `Tide ${next.high ? 'coming in. High' : 'going out. Low'} at ${clock(next.time, timeZone, true)}.`;
 }
 
 /** One decimal, with a real minus sign and no "-0.0". */
@@ -61,9 +61,9 @@ function tideGraph(turns, timeZone, now, hourWidth, fontSize) {
   const width = count * hourWidth;
   const x = time => (time - start) / HOUR * hourWidth;
   const line = fontSize * 1.25;
-  const top = line * 2.4;
+  const top = line * 2.2;
   const bottom = top + PLOT_HEIGHT;
-  const height = bottom + line * 2.5;
+  const height = bottom + line * 2.4;
   const feet = turns.map(t => t.feet);
   const low = Math.min(...feet);
   const range = Math.max(0.5, Math.max(...feet) - low);

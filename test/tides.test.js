@@ -19,8 +19,8 @@ test('starts at the last turn, reads as UTC, and stops after 3 days', () => {
   const now = Date.parse('2026-01-05T15:00:00Z');
   const shown = turnsFrom(turns, now);
   assert.deepEqual(shown.map(t => t.feet), [-0.259, 2.359, -0.239]);
-  assert.equal(tideText(shown, 'America/New_York'), 'Coming in. High tide at 12:32 PM.');
-  assert.equal(tideText(turnsFrom(turns, now + 4 * 3_600_000), 'America/New_York'), 'Going out. Low tide at 7:06 PM.');
+  assert.equal(tideText(shown, 'America/New_York'), 'Tide coming in. High at 12:32 PM.');
+  assert.equal(tideText(turnsFrom(turns, now + 4 * 3_600_000), 'America/New_York'), 'Tide going out. Low at 7:06 PM.');
 });
 test('nothing is shown once the predictions run out', () => {
   assert.deepEqual(turnsFrom(turns, Date.parse('2026-02-01T00:00:00Z')), []);

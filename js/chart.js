@@ -1,7 +1,7 @@
 import { clock, precipitationKind } from './summary.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const PLOT_HEIGHT = 106;
+const PLOT_HEIGHT = 92;
 const LINE_SHARE = 0.85; // the temperature line runs over the rain, but stays off the floor
 const FELL_HEIGHT = 16;
 const FREEZING = 32;
@@ -48,7 +48,7 @@ export function daySpans(hours, timeZone, now) {
   let first = 0;
   spans.forEach((span, i) => {
     if (today >= 0 && i >= today + 7) {
-      span.name = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(hours[first].start);
+      span.name = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone }).format(hours[first].start);
     }
     first += span.count;
   });
@@ -250,8 +250,7 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     const text = [`${chances[i]}%`, wintryKind(hours[i])?.toLowerCase()].filter(Boolean).join(' ');
     const at = Math.max(x(past.length + i), nowX + halfWidth(text) + 4); // clear of the Now line
     const spots = [y - fontSize * 0.35, Math.min(bottom - 4, y + line * 1.2), bottom - 4];
-    const open = spots.filter(spot => spot > fontSize && !lineCrosses(at, spot, halfWidth(text)));
-    [...open, ...spots].some(spot => label(at, spot, text));
+    spots.some(spot => label(at, spot, text)); // may lie over the temperature line
   }
 
   // Words on the graph itself, once a day wherever there is room, so the key stays short

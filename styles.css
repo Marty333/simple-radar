@@ -385,7 +385,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   background: var(--line);
 }
 #bar::after { grid-area: handle; justify-self: center; margin: 0.3rem 0 0.2rem; }
-#details-footer::before { margin: 0 auto 0.4rem; }
+#details-footer::before { margin: 0 auto 0.3rem; }
 #bar:active { background: var(--button-active); }
 #bar-name { font-size: 1.35rem; font-weight: 700; }
 #bar-summary { grid-area: summary; font-weight: 600; text-wrap: balance; }
@@ -420,7 +420,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #details-main { display: flex; align-items: flex-start; gap: 0.5rem; min-height: 4.65rem; } /* room for 2 lines of weather, so places line up */
 #details-main > :first-child { flex: 1; min-width: 0; }
 #details-main p { min-height: 0; line-height: 1.2; }
-#details-source { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+#details-source { margin: 1.25rem 0 0; font-size: 1rem; }
 
 #details-scroll {
   flex: 1;
@@ -450,8 +450,8 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 
 #hours {
   display: flex;
-  min-height: 9.6rem;
-  margin: 0 -1rem;
+  min-height: 9.2rem;
+  margin: 0.4rem -1rem 0;
   padding: 0 1rem;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
@@ -462,7 +462,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .day-name { position: sticky; left: 0; padding: 0 0.4rem; font-weight: 700; white-space: nowrap; }
 .hour-day:first-child .day-name { padding-left: 0; }
 .hour-day ul { display: flex; margin: 0; padding: 0; list-style: none; }
-.hour { position: relative; display: flex; flex-direction: column; align-items: center; width: 3.9rem; padding: 0.3rem 0; }
+.hour { position: relative; display: flex; flex-direction: column; align-items: center; width: 3.9rem; padding: 0.1rem 0; }
 .hour .when { font-size: 1.125rem; }
 .hour .degrees { font-size: 1.4rem; }
 .hour .chance { min-height: 1.3em; font-size: 1.125rem; }
@@ -479,8 +479,8 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .degrees { font-weight: 700; }
 .notice { grid-column: 1 / -1; align-self: center; }
 
-#chart { margin: 0.7rem 0 0; font-size: 1.125rem; }
-#chart-key { display: flex; flex-wrap: wrap; gap: 0 0.9rem; align-content: start; min-height: 1.3em; margin: 0 0 0.3rem; font-size: 1rem; }
+#chart { margin: 0.45rem 0 0; font-size: 1.125rem; }
+#chart-key { display: flex; flex-wrap: wrap; gap: 0 0.8rem; align-content: start; min-height: 1.3em; margin: 0 0 0.3rem; font-size: 1rem; }
 .key-fell::before { width: 1.2rem; height: 0.7rem; background: var(--chance-bar); }
 #chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
 .key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
@@ -489,7 +489,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 
 /* Runs to the screen edges, so the cut-off graph shows there is more to the right */
 #chart-scroll {
-  min-height: calc(106px + 4.55em); /* the drawing's own height */
+  min-height: calc(92px + 4.55em); /* the drawing's own height */
   margin: 0 -1rem;
   padding-left: 1rem;
   overflow: auto hidden;
@@ -501,7 +501,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .chart-days span { position: sticky; left: 0; padding: 0 0.4rem 0 0; font-weight: 700; }
 .chart-days div + div span { padding-left: 0.4rem; }
 /* Tides */
-#tide-now { margin: 0 0 0.3rem; font-weight: 600; }
+#details #tide-now { margin: 0.5rem 0 0.2rem; font-size: 1.25rem; }
 #tide-scroll { margin: 0 -1rem; padding-left: 1rem; font-size: 1.125rem; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 #tide-scroll svg { display: block; }
 #tide-scroll text { fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
@@ -513,7 +513,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #tide-scroll .now-line { stroke: var(--text); stroke-width: 2.5; }
 #tide-scroll .now-dot { fill: var(--text); stroke: var(--bg); stroke-width: 2.5; }
 #tide-source { margin: 0.4rem 0 0; font-size: 1rem; }
-#credit { margin: 1.25rem 0 0; font-size: 1rem; }
+#credit { margin: 0.4rem 0 0; font-size: 1rem; }
 #credit a { color: inherit; }
 
 #chart svg { display: block; }
@@ -541,14 +541,14 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 
 #details-footer {
   touch-action: none; /* swiping up closes */
-  padding: 0.5rem 0.75rem;
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding: 0.35rem 0.75rem;
+  padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
   background: var(--bar);
   box-shadow: 0 -2px 12px #0003;
 }
 .primary { border-color: transparent; background: var(--button-text); color: var(--button); }
 .primary:active { background: var(--button-text); opacity: 0.8; }
-#back { width: 100%; min-height: 60px; }
+#back { width: 100%; min-height: 58px; }
 
 @media (prefers-reduced-motion: reduce) {
   #dot { transition: none; }
@@ -571,7 +571,6 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   #back::before { display: none; }
   .row { grid-template-columns: auto 1fr; }
   .row .degrees, .row .what, .row .chance { grid-column: 1 / -1; justify-content: flex-start; }
-  #details-source { white-space: normal; }
   #details-main .now-icon .icon { width: 2.2rem; height: 2.2rem; }
   #details-header .arrow ~ div .temperature { font-size: 2.2rem !important; }
 }
@@ -655,5 +654,4 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 @container (max-width: 13em) {
   .now-icon { display: none; }
   #details-main { flex-direction: column; align-items: flex-start; gap: 0; }
-  #details-source { white-space: nowrap; }
 }

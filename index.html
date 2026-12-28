@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=6b75ee362b">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=6b75ee362b","./js/basemap.js":"./js/basemap.js?v=6b75ee362b","./js/chart.js":"./js/chart.js?v=6b75ee362b","./js/config.js":"./js/config.js?v=6b75ee362b","./js/details.js":"./js/details.js?v=6b75ee362b","./js/icons.js":"./js/icons.js?v=6b75ee362b","./js/local.js":"./js/local.js?v=6b75ee362b","./js/main.js":"./js/main.js?v=6b75ee362b","./js/net.js":"./js/net.js?v=6b75ee362b","./js/nws.js":"./js/nws.js?v=6b75ee362b","./js/online.js":"./js/online.js?v=6b75ee362b","./js/outlook.js":"./js/outlook.js?v=6b75ee362b","./js/places.js":"./js/places.js?v=6b75ee362b","./js/radar.js":"./js/radar.js?v=6b75ee362b","./js/shade.js":"./js/shade.js?v=6b75ee362b","./js/summary.js":"./js/summary.js?v=6b75ee362b","./js/theme.js":"./js/theme.js?v=6b75ee362b","./js/tides.js":"./js/tides.js?v=6b75ee362b","./js/timeline.js":"./js/timeline.js?v=6b75ee362b","./js/update.js":"./js/update.js?v=6b75ee362b"}}</script>
-  <script src="js/theme.js?v=6b75ee362b"></script>
+  <link rel="stylesheet" href="styles.css?v=a275fc143c">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=a275fc143c","./js/basemap.js":"./js/basemap.js?v=a275fc143c","./js/chart.js":"./js/chart.js?v=a275fc143c","./js/config.js":"./js/config.js?v=a275fc143c","./js/details.js":"./js/details.js?v=a275fc143c","./js/icons.js":"./js/icons.js?v=a275fc143c","./js/local.js":"./js/local.js?v=a275fc143c","./js/main.js":"./js/main.js?v=a275fc143c","./js/net.js":"./js/net.js?v=a275fc143c","./js/nws.js":"./js/nws.js?v=a275fc143c","./js/online.js":"./js/online.js?v=a275fc143c","./js/outlook.js":"./js/outlook.js?v=a275fc143c","./js/places.js":"./js/places.js?v=a275fc143c","./js/radar.js":"./js/radar.js?v=a275fc143c","./js/shade.js":"./js/shade.js?v=a275fc143c","./js/summary.js":"./js/summary.js?v=a275fc143c","./js/theme.js":"./js/theme.js?v=a275fc143c","./js/tides.js":"./js/tides.js?v=a275fc143c","./js/timeline.js":"./js/timeline.js?v=a275fc143c","./js/update.js":"./js/update.js?v=a275fc143c"}}</script>
+  <script src="js/theme.js?v=a275fc143c"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=6b75ee362b"></script>
+  <script type="module" src="js/main.js?v=a275fc143c"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -85,7 +85,6 @@
           <span class="now"><span class="now-icon"></span><span id="details-temperature" class="temperature"></span></span>
         </div>
         <p id="details-wind"></p>
-        <p id="details-source"></p>
       </div>
       <button class="arrow next" type="button" hidden></button>
     </header>
@@ -93,23 +92,23 @@
       <div id="alerts"></div>
       <div id="chart">
         <p id="chart-key">
-          <span class="key-line">Temperature</span>
+          <span class="key-line">Temp</span>
           <span class="key-bar">Rain chance</span>
           <span class="key-snow" hidden></span>
-          <span class="key-fell" hidden>Already fell</span>
+          <span class="key-fell" hidden>Rain</span>
         </p>
         <div id="chart-scroll" tabindex="0" role="group" aria-label="Forecast graph, scrolls sideways"></div>
       </div>
-      <h2>Next 24 hours</h2>
+      <h2 class="visually-hidden">Next 24 hours</h2>
       <div id="hours" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"></div>
-      <section id="tides" aria-labelledby="tides-title" hidden>
-        <h2 id="tides-title">Tides</h2>
-        <p id="tide-now"></p>
+      <section id="tides" aria-labelledby="tide-now" hidden>
+        <h2 id="tide-now"></h2>
         <div id="tide-scroll" tabindex="0" role="group" aria-label="Tide graph, scrolls sideways"></div>
         <p id="tide-source"></p>
       </section>
       <h2>Next 7 days</h2>
       <ul id="days" class="rows"></ul>
+      <p id="details-source"></p>
       <p id="credit">Forecast: National Weather Service. “Less certain” part of the graph: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.</p>
     </div>
     <footer id="details-footer">
