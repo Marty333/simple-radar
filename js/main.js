@@ -59,6 +59,7 @@ function start(place) {
       $('play').textContent = playing ? 'Pause' : 'Play';
       $('play').classList.toggle('paused', !playing);
     },
+    onMoved: moved => { $('home').classList.toggle('needed', moved); },
   });
 
   $('play').addEventListener('click', radar.toggle);

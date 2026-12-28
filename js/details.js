@@ -1,7 +1,8 @@
+import { hourChart } from './chart.js';
 import { currentConditions } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
 
-const SWIPE_CLOSE_PX = 90;
+const SWIPE_PX = 50;
 const $ = id => document.getElementById(id);
 
 function element(tag, className, text) {
@@ -59,6 +60,19 @@ function fill(list, items, tried) {
   list.replaceChildren(...items);
 }
 
+let drawChart = () => {};
+
+function renderChart(data, now) {
+  const box = $('chart');
+  const hours = upcoming(data.hours ?? [], now).slice(0, 24);
+  box.hidden = hours.length < 2;
+  drawChart = () => {
+    const width = box.clientWidth;
+    if (width) box.replaceChildren(hourChart(hours, data.timeZone, now, width, parseFloat(getComputedStyle(box).fontSize)));
+  };
+  if (!box.hidden) drawChart();
+}
+
 /** Fills in both the location bar and the details pane. */
 export function render(data) {
   const now = Date.now();
@@ -77,14 +91,33 @@ export function render(data) {
   $('bar-summary').textContent = data.hours || data.tried.forecast
     ? summaryLine(data.hours, data.timeZone, now) : 'Loading forecast…';
 
+  renderChart(data, now);
   fill($('hours'), data.hours ? hourRows(data.hours, data.timeZone, now) : [], data.tried.forecast);
   fill($('days'), data.days ? dayRows(data.days, now) : [], data.tried.forecast);
+}
+
+/** Reports vertical finger movement that starts on `strip`. Needs touch-action: none. */
+function onDrag(strip, { move, end = () => {} }) {
+  let startY = null;
+  strip.addEventListener('pointerdown', event => { if (event.isPrimary) startY = event.clientY; });
+  strip.addEventListener('pointermove', event => {
+    if (startY !== null && event.isPrimary) move(event.clientY - startY);
+  });
+  const finish = event => {
+    if (startY === null || !event.isPrimary) return;
+    const distance = event.type === 'pointerup' ? event.clientY - startY : 0;
+    startY = null;
+    end(distance);
+  };
+  strip.addEventListener('pointerup', finish);
+  strip.addEventListener('pointercancel', finish);
+  // Without this Chrome treats a quick swipe as a coasting scroll and ignores the next tap.
+  strip.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
 }
 
 /** Opening adds one history entry, and every way of closing goes back over it. */
 export function setupDetails() {
   const pane = $('details');
-  const header = $('details-header');
   let open = false;
   let leaving = false;
 
@@ -110,40 +143,42 @@ export function setupDetails() {
     history.back();
   }
 
-  $('bar').addEventListener('click', () => {
+  function show() {
     if (open) return;
     history.pushState({ details: true }, '');
     sync();
-  });
+  }
+
+  $('bar').addEventListener('click', show);
   $('back').addEventListener('click', close);
   addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
   addEventListener('popstate', sync);
 
-  // Swipe down, starting on the header only so it can't interfere with scrolling
-  let startY = null;
-  header.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || leaving) return;
-    startY = event.clientY;
-    header.setPointerCapture(event.pointerId);
-    pane.classList.add('dragging');
-  });
-  header.addEventListener('pointermove', event => {
-    if (startY !== null && event.isPrimary) {
-      pane.style.transform = `translateY(${Math.max(0, event.clientY - startY)}px)`;
-    }
-  });
-  const release = event => {
-    if (startY === null || !event.isPrimary) return;
-    const distance = event.type === 'pointerup' ? event.clientY - startY : 0;
-    startY = null;
-    pane.classList.remove('dragging');
-    if (distance > SWIPE_CLOSE_PX) close();
-    else pane.style.transform = '';
-  };
-  // Without this Chrome treats a quick swipe as a coasting scroll and ignores the next tap.
-  header.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
-  header.addEventListener('pointerup', release);
-  header.addEventListener('pointercancel', release);
+  // Swipes start only on the fixed strips, so they can't interfere with scrolling:
+  // down on the location bar opens, up on either end of the pane closes.
+  const follow = dy => { pane.style.transform = dy < 0 ? `translateY(${dy}px)` : ''; };
+  onDrag($('bar'), { move: dy => { if (dy > SWIPE_PX) show(); } });
+  for (const strip of [$('details-header'), $('details-footer')]) {
+    onDrag(strip, {
+      move(dy) {
+        if (leaving) return;
+        pane.classList.add('dragging');
+        follow(dy);
+      },
+      end(dy) {
+        pane.classList.remove('dragging');
+        if (dy < -SWIPE_PX) close();
+        else follow(0);
+      },
+    });
+  }
+
+  let chartWidth = 0;
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === chartWidth) return;
+    chartWidth = entry.contentRect.width;
+    drawChart();
+  }).observe($('details-scroll'));
 
   sync(); // a reload keeps the history entry, so reopen if it was open
 }

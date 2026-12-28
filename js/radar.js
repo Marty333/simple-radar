@@ -9,6 +9,7 @@ const HOLD_MS = 1500;
 const STALE_AFTER = 30 * MINUTE;
 const RETRY_DELAYS = [2000, 6000];
 const HOME_ZOOM = 8;
+const MOVED_PX = 30; // how far off center counts as moved
 const LOADING_NOTICE_MS = 600; // don't flash a message for quick loads
 
 // 256 px tiles drawn at 512 px: larger town names, and radar at its true ~1 km detail.
@@ -80,7 +81,7 @@ async function fetchLatestTime() {
   return time;
 }
 
-export function createRadar(place, { onFrame, onStatus, onPlaying }) {
+export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   const home = [place.lat, place.lon];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -227,6 +228,11 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
     onPlaying(playing);
     tick();
   }
+
+  map.on('moveend', () => {
+    const offset = map.latLngToContainerPoint(home).distanceTo(map.getSize().divideBy(2));
+    onMoved(map.getZoom() !== HOME_ZOOM || offset > MOVED_PX);
+  });
 
   onPlaying(playing);
   tick();
