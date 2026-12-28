@@ -431,7 +431,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   overflow-anchor: none; /* alerts.js does this itself */
   padding: 0 1rem 1.5rem;
 }
-#details h2 { margin: 1.25rem 0 0.25rem; font-size: 1.4rem; }
+#details h2 { margin: 0.8rem 0 0.15rem; font-size: 1.4rem; }
 
 /* Every place takes the same room here, so that changing place doesn't move anything */
 .rows { margin: 0; padding: 0; list-style: none; }
@@ -479,18 +479,17 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .degrees { font-weight: 700; }
 .notice { grid-column: 1 / -1; align-self: center; }
 
-#chart { margin: 1rem 0 0; font-size: 1.125rem; }
-#chart-key { display: flex; flex-wrap: wrap; gap: 0 1.1rem; align-content: start; min-height: 2.6em; margin: 0 0 0.5rem; font-size: 1rem; }
+#chart { margin: 0.7rem 0 0; font-size: 1.125rem; }
+#chart-key { display: flex; flex-wrap: wrap; gap: 0 0.9rem; align-content: start; min-height: 1.3em; margin: 0 0 0.3rem; font-size: 1rem; }
 .key-fell::before { width: 1.2rem; height: 0.7rem; background: var(--chance-bar); }
 #chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
 .key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
-.key-freezing::before { width: 1.4rem; border-top: 2px dashed var(--freezing); opacity: 0.85; }
 .key-bar::before, .key-snow::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
 #chart-key .key-snow::before { background: var(--snow-bar); }
 
 /* Runs to the screen edges, so the cut-off graph shows there is more to the right */
 #chart-scroll {
-  min-height: calc(170px + 4.55em); /* the drawing's own height */
+  min-height: calc(106px + 4.55em); /* the drawing's own height */
   margin: 0 -1rem;
   padding-left: 1rem;
   overflow: auto hidden;
@@ -501,11 +500,8 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .chart-days div { flex: none; }
 .chart-days span { position: sticky; left: 0; padding: 0 0.4rem 0 0; font-weight: 700; }
 .chart-days div + div span { padding-left: 0.4rem; }
-.chart-doubt { height: 1.3125em; font-size: 1rem; font-style: italic; } /* always there, so places line up */
-.chart-doubt div { border-left: 2px solid var(--line); }
-.chart-doubt span { position: sticky; left: 0; padding-left: 0.4rem; }
 /* Tides */
-#tide-now { margin: 0 0 0.6rem; font-weight: 600; }
+#tide-now { margin: 0 0 0.3rem; font-weight: 600; }
 #tide-scroll { margin: 0 -1rem; padding-left: 1rem; font-size: 1.125rem; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 #tide-scroll svg { display: block; }
 #tide-scroll text { fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
@@ -523,6 +519,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #chart svg { display: block; }
 #chart text { fill: var(--text); }
 #chart .value { font-weight: 700; font-size: 1.15em; }
+#chart .note { font-size: 0.85em; font-style: italic; }
 #chart .veil { fill: var(--bg); fill-opacity: 0.5; }
 #chart .past { fill: var(--line); fill-opacity: 0.13; }
 #chart .rain-fell { fill: var(--chance-bar); }

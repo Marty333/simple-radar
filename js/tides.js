@@ -8,7 +8,7 @@ const HOUR = 3_600_000;
 const NEAR_MILES = 10;
 const DAYS_SHOWN = 3;
 const HOURS_IN_VIEW = 30;
-const PLOT_HEIGHT = 80;
+const PLOT_HEIGHT = 64;
 const $ = id => document.getElementById(id);
 
 /** The nearest station as { id, name, miles }, or null if none is near. `list` holds [id, name, lat, lon]. */

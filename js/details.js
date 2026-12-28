@@ -105,10 +105,12 @@ function renderChart(data, now) {
     const hourWidth = Math.max(scroller.clientWidth / HOURS_IN_VIEW, fontSize * 0.35);
     scroller.replaceChildren(...weekChart(past, hours, data.timeZone, now, hourWidth, fontSize));
     scroller.scrollLeft = position;
-    const { freezing, wintry } = chartExtras(past, hours);
-    box.querySelector('.key-freezing').hidden = !freezing;
+    const { wintry } = chartExtras(past, hours);
     box.querySelector('.key-snow').hidden = !wintry;
     box.querySelector('.key-snow').textContent = wintry;
+    // Shorter words when there is one more, so the key stays on one line
+    box.querySelector('.key-bar').textContent = wintry ? 'Rain' : 'Rain chance';
+    box.querySelector('.key-fell').textContent = wintry ? 'Fell' : 'Already fell';
     box.querySelector('.key-fell').hidden = !past.some(h => h.fell);
   };
   drawChart();

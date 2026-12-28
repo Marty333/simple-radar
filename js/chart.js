@@ -1,13 +1,13 @@
 import { clock, precipitationKind } from './summary.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const PLOT_HEIGHT = 170;
-const LINE_SHARE = 0.62; // the temperature line uses the top of the plot
+const PLOT_HEIGHT = 106;
+const LINE_SHARE = 0.85; // the temperature line runs over the rain, but stays off the floor
 const FELL_HEIGHT = 16;
 const FREEZING = 32;
 const NEAR_FREEZING = 8;
 const FLAKE = 'M0-6V6M-5.200-3L5.200 3M-5.200 3L5.200-3';
-const RAIN_SHARE = 0.6; // and a 100% chance of rain would fill this much from the bottom
+const RAIN_SHARE = 0.9; // a 100% chance of rain would fill this much from the bottom
 
 export function shape(tag, attributes, text) {
   const node = document.createElementNS(NS, tag);
@@ -91,7 +91,7 @@ export function chartExtras(past, hours) {
   const kinds = hours.map(wintryKind);
   return {
     freezing: low <= FREEZING && high >= FREEZING,
-    wintry: kinds.includes('Ice') ? 'Snow or ice chance' : kinds.includes('Snow') ? 'Snow chance' : '',
+    wintry: kinds.includes('Ice') ? 'Snow or ice' : kinds.includes('Snow') ? 'Snow' : '',
   };
 }
 
@@ -111,7 +111,7 @@ export function smoothPath(points) {
 }
 
 /**
- * One chart on one time axis: the temperature line over a filled chance-of-rain area.
+ * One chart on one time axis: the temperature line drawn over the filled chance-of-rain area.
  * There are no value scales to read; the turning points are labeled instead.
  * `past` holds measured hours leading up to hours[0]: solid blocks show when rain fell.
  */
@@ -145,13 +145,18 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
   const add = (...args) => svg.append(shape(...args));
   // Places a centered label unless it would cover an earlier one
   const placed = [];
-  const label = (at, y, text, className = 'value') => {
-    const half = halfWidth(text);
+  const label = (at, y, text, className = 'value', half = halfWidth(text)) => {
     const center = Math.min(width - half, Math.max(half, at));
     if (placed.some(p => Math.abs(p.center - center) < p.half + half && Math.abs(p.y - y) < fontSize)) return false;
     placed.push({ center, half, y });
     add('text', { x: center, y, 'text-anchor': 'middle', class: className }, text);
     return true;
+  };
+
+  // Whether the temperature line runs through text placed there
+  const lineCrosses = (at, y, half) => {
+    const near = temperatures.slice(Math.max(0, Math.floor((at - half) / hourWidth) - 1), Math.ceil((at + half) / hourWidth) + 1).map(temperatureY);
+    return Math.min(...near) < y + 3 && Math.max(...near) > y - fontSize;
   };
 
   if (past.length) add('rect', { x: 0, y: 0, width: nowX, height: bottom, class: 'past' });
@@ -244,8 +249,25 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     const y = chanceY(chances[i]);
     const text = [`${chances[i]}%`, wintryKind(hours[i])?.toLowerCase()].filter(Boolean).join(' ');
     const at = Math.max(x(past.length + i), nowX + halfWidth(text) + 4); // clear of the Now line
-    if (!label(at, y - fontSize * 0.35, text)) label(at, Math.min(bottom - 4, y + line * 1.2), text);
+    const spots = [y - fontSize * 0.35, Math.min(bottom - 4, y + line * 1.2), bottom - 4];
+    const open = spots.filter(spot => spot > fontSize && !lineCrosses(at, spot, halfWidth(text)));
+    [...open, ...spots].some(spot => label(at, spot, text));
   }
+
+  // Words on the graph itself, once a day wherever there is room, so the key stays short
+  const daily = (text, y, from, className) => {
+    const half = halfWidth(text) * 0.6; // small, narrow letters
+    let start = 0;
+    for (const { count } of spans) {
+      const last = (start + count) * hourWidth - half;
+      for (let at = Math.max(start * hourWidth, from) + half + 6; at < last; at += hourWidth) {
+        if (!lineCrosses(at, y, half) && Math.abs(at - nowX) > half + 4 && label(at, y, text, className, half)) break;
+      }
+      start += count;
+    }
+  };
+  if (extras.freezing) daily('Freezing', temperatureY(FREEZING) - 4, 0, 'note');
+  if (certain >= 0) daily('Less certain', fontSize * 0.9, doubtX, 'note');
 
   // Day names are HTML so that they can stick to the left edge while scrolling
   const days = document.createElement('div');
@@ -260,16 +282,5 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     if (count * hourWidth >= name.length * fontSize * 0.65) day.append(text);
     days.append(day);
   }
-  const doubt = document.createElement('div');
-  doubt.className = 'chart-doubt';
-  doubt.style.width = `${width}px`;
-  if (certain >= 0) {
-    const part = document.createElement('div');
-    part.style.marginLeft = `${doubtX}px`;
-    const text = document.createElement('span');
-    text.textContent = 'Less certain';
-    part.append(text);
-    doubt.append(part);
-  }
-  return [days, doubt, svg];
+  return [days, svg];
 }
