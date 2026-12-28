@@ -27,6 +27,7 @@ const PICTURES = {
 
 /** Chooses a picture for an NWS short forecast. */
 export function iconName(text, isDay) {
+  if (/^no rain/i.test(text)) return 'cloud'; // rain was forecast, but the gauge at the spot is dry
   const sky = isDay ? 'sun' : 'moon';
   switch (precipitationKind([text])) {
     case 'Storms': return 'storm';
@@ -47,7 +48,9 @@ function build([tag, attributes, ...children]) {
   return node;
 }
 
-export function weatherIcon(text, isDay) {
+export const weatherIcon = (text, isDay) => drawIcon(iconName(text, isDay));
+
+export function drawIcon(name) {
   // The forecast text is always beside it, so screen readers can skip the picture
-  return build(['svg', { viewBox: '0 0 32 32', class: 'icon', 'aria-hidden': 'true' }, ...PICTURES[iconName(text, isDay)]]);
+  return build(['svg', { viewBox: '0 0 32 32', class: 'icon', 'aria-hidden': 'true' }, ...PICTURES[name]]);
 }

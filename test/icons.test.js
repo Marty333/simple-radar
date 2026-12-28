@@ -12,3 +12,7 @@ test('icons match the forecast text', () => {
   ];
   for (const [text, day, name] of cases) assert.equal(iconName(text, day), name, text);
 });
+
+test('a dry gauge under a rainy forecast is not drawn as rain', () => {
+  assert.equal(iconName('No rain right now', true), 'cloud');
+});

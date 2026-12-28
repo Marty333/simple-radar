@@ -1,5 +1,5 @@
 import { weekChart, chartExtras } from './chart.js';
-import { weatherIcon } from './icons.js';
+import { drawIcon, iconName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from './summary.js';
 
@@ -125,6 +125,12 @@ export function oldDataText({ updated, timeZone }, now) {
   return `Old data: forecast from ${clock(updated.forecast, timeZone, true)}${when}`;
 }
 
+/** A rough guess, for when the forecast isn't there to say. */
+function isDaytime(time, timeZone) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(time));
+  return hour >= 7 && hour < 18;
+}
+
 /** Fills in both the location bar and the details pane. */
 export function render(data) {
   const now = Date.now();
@@ -138,6 +144,11 @@ export function render(data) {
     : failed ? 'Conditions unavailable' : 'Loading…';
   $('bar-temperature').textContent = $('details-temperature').textContent = temperature;
   $('bar-text').textContent = $('details-text').textContent = text;
+  const picture = ready && current.text ? iconName(current.text, current.isDay ?? isDaytime(now, data.timeZone)) : '';
+  if ($('bar-icon').dataset.name !== picture) {
+    $('bar-icon').dataset.name = picture;
+    $('bar-icon').replaceChildren(...picture ? [drawIcon(picture)] : []);
+  }
   $('details-wind').textContent = ready ? current.wind : '';
   $('details-source').textContent = updatedText(data) || (ready ? current.source ?? '' : '');
 

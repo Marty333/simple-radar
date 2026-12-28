@@ -127,6 +127,12 @@ function start(home) {
       arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
         : `Previous place, ${places.at(current - 1).name}`;
     }
+    // One dot per place, and a little house for home
+    $('place-dots').replaceChildren(...places.length < 2 ? [] : places.map((_, i) => {
+      const dot = document.createElement('i');
+      dot.className = [i ? '' : 'house', i === current ? 'here' : ''].join(' ').trim();
+      return dot;
+    }));
     $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);

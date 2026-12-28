@@ -123,9 +123,9 @@ export function sourceText({ station, miles }) {
 export function currentConditions(observation, hours, now) {
   const hour = upcoming(hours ?? [], now)[0];
   if (observation && now - observation.time <= OLD_AFTER) {
-    return { ...observation, text: observation.text || skyText(hour?.text ?? '', observation.raining), isForecast: false };
+    return { ...observation, text: observation.text || skyText(hour?.text ?? '', observation.raining), isDay: hour?.isDay ?? null, isForecast: false };
   }
-  return hour ? { temperature: hour.temperature, text: hour.text, wind: hour.wind, isForecast: true } : null;
+  return hour ? { temperature: hour.temperature, text: hour.text, wind: hour.wind, isDay: hour.isDay, isForecast: true } : null;
 }
 
 export async function nearestTown(lat, lon) {
