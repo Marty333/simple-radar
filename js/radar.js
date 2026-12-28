@@ -1,3 +1,5 @@
+import { getJson } from './net.js';
+
 const IEM = 'https://mesonet.agron.iastate.edu';
 const MINUTE = 60_000;
 const FRAME_COUNT = 12;
@@ -71,22 +73,11 @@ function createRadarLayer(url, options) {
   return layer;
 }
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
 async function fetchLatestTime() {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const response = await fetch(`${IEM}/data/gis/images/4326/USCOMP/n0q_0.json`,
-        { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(25_000) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const time = Date.parse((await response.json()).meta.valid);
-      if (!Number.isFinite(time)) throw new Error('No radar time');
-      return time;
-    } catch (error) {
-      if (attempt >= RETRY_DELAYS.length) throw error;
-      await wait(RETRY_DELAYS[attempt]);
-    }
-  }
+  const json = await getJson(`${IEM}/data/gis/images/4326/USCOMP/n0q_0.json`);
+  const time = Date.parse(json.meta.valid);
+  if (!Number.isFinite(time)) throw new Error('No radar time');
+  return time;
 }
 
 export function createRadar(place, { onFrame, onStatus, onPlaying }) {
@@ -118,7 +109,6 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
   let shown = null;
   let playing = !reducedMotion;
   let timer = 0;
-  let refreshing = false;
   let failed = false;
   let firstLoad = true;
   let loadingSince = 0;
@@ -202,8 +192,6 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
   }
 
   async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
     updateStatus();
     try {
       const times = frameTimes(await fetchLatestTime());
@@ -229,7 +217,6 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
     } catch {
       failed = true;
     } finally {
-      refreshing = false;
       updateStatus();
     }
     return !failed;

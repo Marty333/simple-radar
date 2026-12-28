@@ -1,7 +1,11 @@
 import { loadPlace } from './config.js';
+import { render, setupDetails } from './details.js';
+import { createWeather } from './nws.js';
 import { createRadar } from './radar.js';
 
-const REFRESH_MS = 5 * 60_000;
+const RADAR_MS = 5 * 60_000;
+const CONDITIONS_MS = 10 * 60_000;
+const FORECAST_MS = 30 * 60_000;
 const RETRY_MS = 30_000;
 const $ = id => document.getElementById(id);
 
@@ -16,8 +20,34 @@ else {
   $('setup').hidden = false;
 }
 
+/** Runs `load` now and at each interval, sooner after a failure, and only while visible. */
+function keepFresh(load, interval) {
+  let timer = 0;
+  let due = 0;
+  let running = false;
+  async function run() {
+    clearTimeout(timer);
+    if (document.hidden || running) return;
+    running = true;
+    const delay = await load() ? interval : RETRY_MS;
+    running = false;
+    due = Date.now() + delay;
+    timer = setTimeout(run, delay);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() >= due) run();
+  });
+  run();
+}
+
 function start(place) {
   $('app').hidden = false;
+  $('details').hidden = false;
+  $('bar-name').textContent = $('details-name').textContent = place.name;
+
+  const weather = createWeather(place, render);
+  render(weather.data);
+  setupDetails();
 
   const radar = createRadar(place, {
     onFrame: text => { $('age').textContent = text; },
@@ -35,23 +65,13 @@ function start(place) {
   $('home').addEventListener('click', radar.goHome);
   new ResizeObserver(radar.resized).observe($('map'));
 
-  let timer = 0;
-  let due = 0;
-  async function refresh() {
-    clearTimeout(timer);
-    if (document.hidden) return;
-    const ok = await radar.refresh();
-    if (ok === undefined) return; // another refresh is already running
-    const delay = ok ? REFRESH_MS : RETRY_MS;
-    due = Date.now() + delay;
-    clearTimeout(timer);
-    timer = setTimeout(refresh, delay);
-  }
-
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     radar.resume();
-    if (Date.now() >= due) refresh();
+    render(weather.data);
   });
-  refresh();
+
+  keepFresh(radar.refresh, RADAR_MS);
+  keepFresh(weather.refreshConditions, CONDITIONS_MS);
+  keepFresh(weather.refreshForecast, FORECAST_MS);
 }

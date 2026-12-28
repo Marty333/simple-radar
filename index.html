@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=38eff22604">
-  <script type="importmap">{"imports":{"./js/config.js":"./js/config.js?v=38eff22604","./js/main.js":"./js/main.js?v=38eff22604","./js/radar.js":"./js/radar.js?v=38eff22604","./js/theme.js":"./js/theme.js?v=38eff22604"}}</script>
-  <script src="js/theme.js?v=38eff22604"></script>
+  <link rel="stylesheet" href="styles.css?v=fc31074d01">
+  <script type="importmap">{"imports":{"./js/config.js":"./js/config.js?v=fc31074d01","./js/details.js":"./js/details.js?v=fc31074d01","./js/main.js":"./js/main.js?v=fc31074d01","./js/net.js":"./js/net.js?v=fc31074d01","./js/nws.js":"./js/nws.js?v=fc31074d01","./js/radar.js":"./js/radar.js?v=fc31074d01","./js/summary.js":"./js/summary.js?v=fc31074d01","./js/theme.js":"./js/theme.js?v=fc31074d01"}}</script>
+  <script src="js/theme.js?v=fc31074d01"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=38eff22604"></script>
+  <script type="module" src="js/main.js?v=fc31074d01"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -23,6 +23,15 @@
   </main>
 
   <main id="app" hidden>
+    <button id="bar" type="button">
+      <span id="bar-place">
+        <span id="bar-name"></span>
+        <span id="bar-text"></span>
+      </span>
+      <span id="bar-temperature" class="temperature"></span>
+      <span id="bar-summary"></span>
+      <span class="btn" id="see-forecast">See forecast</span>
+    </button>
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
       <p id="radar-status" role="status" hidden></p>
@@ -31,13 +40,33 @@
         <li><span class="swatch moderate"></span>Moderate</li>
         <li><span class="swatch heavy"></span>Heavy</li>
       </ul>
-      <button id="theme" type="button">Dark map</button>
     </div>
     <div id="controls">
-      <button id="play" type="button">Pause</button>
+      <button id="play" class="btn" type="button">Pause</button>
       <span id="age"></span>
-      <button id="home" type="button">Home</button>
+      <button id="home" class="btn" type="button">Home</button>
     </div>
   </main>
+
+  <section id="details" role="dialog" aria-modal="true" aria-labelledby="details-name" hidden>
+    <header id="details-header">
+      <h1 id="details-name" tabindex="-1"></h1>
+      <p>
+        <span id="details-temperature" class="temperature"></span>
+        <span id="details-text"></span>
+        <span id="details-wind"></span>
+      </p>
+    </header>
+    <div id="details-scroll">
+      <h2>Next 24 hours</h2>
+      <ul id="hours" class="rows"></ul>
+      <h2>Next 7 days</h2>
+      <ul id="days" class="rows"></ul>
+      <button id="theme" class="btn" type="button">Dark mode</button>
+    </div>
+    <footer id="details-footer">
+      <button id="back" class="btn" type="button">Back to Map</button>
+    </footer>
+  </section>
 </body>
 </html>
