@@ -102,6 +102,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   const label = document.createElement('span');
   label.textContent = place.name;
+  const outline = L.circleMarker(home, { radius: 7.5, color: '#1a73e8', weight: 2, fill: false, interactive: false }).addTo(map);
   const marker = L.circleMarker(home, { radius: 5, color: '#111', weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false })
     .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 7], className: 'place' })
     .addTo(map);
@@ -251,6 +252,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     setPlace(next) {
       home = [next.lat, next.lon];
       label.textContent = next.name;
+      outline.setLatLng(home);
       marker.setLatLng(home).getTooltip().update();
       map.stop();
       map.setView(home, HOME_ZOOM, { animate: false });

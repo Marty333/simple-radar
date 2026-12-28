@@ -4,6 +4,7 @@ import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
 
 const SWIPE_PX = 50;
+const TAP_PX = 10;
 const $ = id => document.getElementById(id);
 
 function element(tag, className, text) {
@@ -116,8 +117,33 @@ export function render(data) {
   fill($('days'), data.days ? dayRows(data.days, now) : [], data.tried.forecast);
 }
 
-/** Reports finger movement that starts on `strip`; `move` returns true to finish early. Needs touch-action: none. */
-function onDrag(strip, { move, end = () => {} }) {
+/**
+ * Like a click listener, but it also works while a list is still coasting from a flick.
+ * Browsers use that first tap only to stop the list, and never send a click for it.
+ */
+export function onTap(button, action) {
+  let down = null;
+  let tapped = -Infinity;
+  button.addEventListener('pointerdown', event => { down = event.isPrimary ? event : null; });
+  button.addEventListener('pointercancel', () => { down = null; });
+  button.addEventListener('pointerup', event => {
+    if (!down || event.pointerType !== 'touch') return;
+    if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > TAP_PX) return;
+    tapped = event.timeStamp;
+    action();
+  });
+  button.addEventListener('click', event => {
+    if (event.timeStamp - tapped > 700) action(); // else it's the click for the tap just handled
+  });
+}
+
+const isSideways = (dx, dy) => Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy);
+
+/**
+ * Reports finger movement that starts on `strip`; `move` returns true to finish early.
+ * Needs touch-action: none, or pan-y with `scrolls` for an area that also scrolls.
+ */
+function onDrag(strip, { move, end = () => {}, scrolls = false }) {
   let startX = 0;
   let startY = null;
   strip.addEventListener('pointerdown', event => { 
@@ -138,7 +164,7 @@ function onDrag(strip, { move, end = () => {} }) {
   strip.addEventListener('pointerup', finish);
   strip.addEventListener('pointercancel', finish);
   // Without this Chrome treats a quick swipe as a coasting scroll and ignores the next tap.
-  strip.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
+  if (!scrolls) strip.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
 }
 
 /** Opening adds one history entry, and every way of closing goes back over it. */
@@ -179,17 +205,16 @@ export function setupDetails(stepPlace) {
   let stepped = false; // a sideways mouse drag also ends in a click
   $('bar').addEventListener('pointerdown', () => { stepped = false; });
   $('bar').addEventListener('click', () => { if (!stepped) show(); });
-  $('back').addEventListener('click', close);
+  onTap($('back'), close);
   addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
   addEventListener('popstate', sync);
 
   // Swipes start only on the fixed strips, so they can't interfere with scrolling:
-  // down on the location bar opens, up on either end of the pane closes, and
+  // down on the location bar opens, up on either end of the pane closes, and sideways changes place.
   const follow = dy => { pane.style.transform = dy < 0 ? `translateY(${dy}px)` : ''; };
-  // sideways on the location bar changes place.
   onDrag($('bar'), {
     move(dy, dx) {
-      if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      if (isSideways(dx, dy)) {
         stepped = true;
         stepPlace(dx < 0 ? 1 : -1);
         return true;
@@ -202,8 +227,14 @@ export function setupDetails(stepPlace) {
   });
   for (const strip of [$('details-header'), $('details-footer')]) {
     onDrag(strip, {
-      move(dy) {
+      move(dy, dx) {
         if (leaving) return;
+        if (isSideways(dx, dy)) {
+          pane.classList.remove('dragging');
+          follow(0);
+          stepPlace(dx < 0 ? 1 : -1);
+          return true;
+        }
         pane.classList.add('dragging');
         follow(dy);
       },
@@ -214,6 +245,18 @@ export function setupDetails(stepPlace) {
       },
     });
   }
+
+  // The lists change place too, but the graph keeps its own sideways scrolling.
+  let onChart = false;
+  $('details-scroll').addEventListener('pointerdown', event => { onChart = $('chart').contains(event.target); });
+  onDrag($('details-scroll'), {
+    scrolls: true,
+    move(dy, dx) {
+      if (onChart || !isSideways(dx, dy)) return;
+      stepPlace(dx < 0 ? 1 : -1);
+      return true;
+    },
+  });
 
   let chartWidth = 0;
   new ResizeObserver(([entry]) => {

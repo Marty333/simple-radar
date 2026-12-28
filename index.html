@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=911e21d5a6">
-  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=911e21d5a6","./js/chart.js":"./js/chart.js?v=911e21d5a6","./js/config.js":"./js/config.js?v=911e21d5a6","./js/details.js":"./js/details.js?v=911e21d5a6","./js/icons.js":"./js/icons.js?v=911e21d5a6","./js/local.js":"./js/local.js?v=911e21d5a6","./js/main.js":"./js/main.js?v=911e21d5a6","./js/net.js":"./js/net.js?v=911e21d5a6","./js/nws.js":"./js/nws.js?v=911e21d5a6","./js/places.js":"./js/places.js?v=911e21d5a6","./js/radar.js":"./js/radar.js?v=911e21d5a6","./js/summary.js":"./js/summary.js?v=911e21d5a6","./js/theme.js":"./js/theme.js?v=911e21d5a6"}}</script>
-  <script src="js/theme.js?v=911e21d5a6"></script>
+  <link rel="stylesheet" href="styles.css?v=f571581188">
+  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=f571581188","./js/chart.js":"./js/chart.js?v=f571581188","./js/config.js":"./js/config.js?v=f571581188","./js/details.js":"./js/details.js?v=f571581188","./js/icons.js":"./js/icons.js?v=f571581188","./js/local.js":"./js/local.js?v=f571581188","./js/main.js":"./js/main.js?v=f571581188","./js/net.js":"./js/net.js?v=f571581188","./js/nws.js":"./js/nws.js?v=f571581188","./js/places.js":"./js/places.js?v=f571581188","./js/radar.js":"./js/radar.js?v=f571581188","./js/summary.js":"./js/summary.js?v=f571581188","./js/theme.js":"./js/theme.js?v=f571581188"}}</script>
+  <script src="js/theme.js?v=f571581188"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=911e21d5a6"></script>
+  <script type="module" src="js/main.js?v=f571581188"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -25,7 +25,7 @@
   <main id="app" hidden>
     <p id="adding-hint" role="status"></p>
     <div id="top">
-      <button id="previous" class="arrow" type="button" hidden></button>
+      <button id="previous" class="arrow previous" type="button" hidden></button>
       <button id="bar" type="button">
         <span id="bar-place">
           <span id="bar-name"></span>
@@ -35,7 +35,7 @@
         <span id="bar-summary"></span>
         <span class="visually-hidden">See forecast</span>
       </button>
-      <button id="next" class="arrow" type="button" hidden></button>
+      <button id="next" class="arrow next" type="button" hidden></button>
     </div>
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
@@ -58,13 +58,17 @@
 
   <section id="details" role="dialog" aria-modal="true" aria-labelledby="details-name" hidden>
     <header id="details-header">
-      <h1 id="details-name" tabindex="-1"></h1>
-      <p>
-        <span id="details-temperature" class="temperature"></span>
-        <span id="details-text"></span>
-        <span id="details-wind"></span>
-        <span id="details-source"></span>
-      </p>
+      <button class="arrow previous" type="button" hidden></button>
+      <div>
+        <h1 id="details-name" tabindex="-1"></h1>
+        <p>
+          <span id="details-temperature" class="temperature"></span>
+          <span id="details-text"></span>
+          <span id="details-wind"></span>
+          <span id="details-source"></span>
+        </p>
+      </div>
+      <button class="arrow next" type="button" hidden></button>
     </header>
     <div id="details-scroll">
       <div id="chart" hidden>

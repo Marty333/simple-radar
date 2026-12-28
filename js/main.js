@@ -1,5 +1,5 @@
 import { loadPlace, loadFavorites, saveFavorites } from './config.js';
-import { render, setupDetails } from './details.js';
+import { onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
 import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
@@ -50,6 +50,7 @@ function start(home) {
 
   const places = [home, ...loadFavorites()];
   let current = 0; // always opens at home
+  const arrows = document.querySelectorAll('.arrow'); // on the location bar and on the forecast
   const forecasts = new Map(); // place -> { weather, checks }, so going back is instant
 
   function forecastFor(place) {
@@ -69,9 +70,12 @@ function start(home) {
   function showPlace() {
     const place = places[current];
     $('bar-name').textContent = $('details-name').textContent = place.name;
-    $('previous').hidden = $('next').hidden = places.length < 2;
-    $('previous').ariaLabel = `Previous place, ${places.at(current - 1).name}`;
-    $('next').ariaLabel = `Next place, ${places[(current + 1) % places.length].name}`;
+    for (const arrow of arrows) {
+      const forward = arrow.classList.contains('next');
+      arrow.hidden = places.length < 2;
+      arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
+        : `Previous place, ${places.at(current - 1).name}`;
+    }
     $('chart-scroll').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);
@@ -105,8 +109,7 @@ function start(home) {
   $('home').addEventListener('click', radar.goHome);
   new ResizeObserver(radar.resized).observe($('map'));
 
-  $('previous').addEventListener('click', () => step(-1));
-  $('next').addEventListener('click', () => step(1));
+  for (const arrow of arrows) onTap(arrow, () => step(arrow.classList.contains('next') ? 1 : -1));
   setupDetails(step);
   setupPlaces({
     places: () => places,
