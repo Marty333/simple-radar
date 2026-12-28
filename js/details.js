@@ -1,4 +1,5 @@
 import { weekChart, chartExtras } from './chart.js';
+import { extendHours } from './outlook.js';
 import { createShade } from './shade.js';
 import { drawIcon, iconName, skyName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
@@ -88,7 +89,7 @@ let drawChart = () => {};
 function renderChart(data, now) {
   const box = $('chart');
   const scroller = $('chart-scroll');
-  const hours = upcoming(data.hours ?? [], now);
+  const hours = extendHours(upcoming(data.hours ?? [], now), data.outlook);
   if (hours.length < 2) {
     drawChart = () => {};
     scroller.replaceChildren(element('span', 'notice', missing(data.tried.forecast)));

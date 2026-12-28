@@ -44,6 +44,14 @@ export function daySpans(hours, timeZone, now) {
     const span = spans[today - 1 + i];
     if (today >= 0 && span) span.name = name;
   });
+  // From a week on, the weekday alone could mean this week or next
+  let first = 0;
+  spans.forEach((span, i) => {
+    if (today >= 0 && i >= today + 7) {
+      span.name = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(hours[first].start);
+    }
+    first += span.count;
+  });
   return spans;
 }
 
@@ -211,6 +219,11 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
 
   // Temperature
   add('path', { d: smoothPath(temperatures.map((t, i) => [x(i), temperatureY(t)])), class: 'temperature-line' });
+  // Paler where the forecast is less certain; the labels go on top at full strength
+  const certain = hours.findIndex(h => h.outlook);
+  const doubtX = certain < 0 ? width : presentX + certain * hourWidth;
+  if (certain >= 0) add('rect', { x: doubtX, y: 0, width: width - doubtX, height: bottom, class: 'veil' });
+
   const mark = (i, below) => {
     const y = temperatureY(temperatures[i]);
     add('circle', { cx: x(i), cy: y, r: 5, class: 'temperature-dot' });
@@ -247,5 +260,16 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     if (count * hourWidth >= name.length * fontSize * 0.65) day.append(text);
     days.append(day);
   }
-  return [days, svg];
+  const doubt = document.createElement('div');
+  doubt.className = 'chart-doubt';
+  doubt.style.width = `${width}px`;
+  if (certain >= 0) {
+    const part = document.createElement('div');
+    part.style.marginLeft = `${doubtX}px`;
+    const text = document.createElement('span');
+    text.textContent = 'Less certain';
+    part.append(text);
+    doubt.append(part);
+  }
+  return [days, doubt, svg];
 }

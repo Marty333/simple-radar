@@ -48,3 +48,9 @@ test('the freezing line appears only when temperatures come near it', () => {
 test('smooth line passes through every point and is flat at turning points', () => {
   assert.equal(smoothPath([[0, 0], [3, 6], [6, 0]]), 'M0,0C1,0 2,6 3,6C4,6 5,0 6,0');
 });
+
+test('days a week or more away get a date', () => {
+  const start = '2026-12-28T00:00:00-05:00'; // a Monday
+  const names = daySpans(hoursFrom(start, 10 * 24), 'America/New_York', Date.parse(start)).map(d => d.name);
+  assert.deepEqual([names.length, names[6], names[7], names[9]], [10, 'Sunday', 'Monday, Jan 4', 'Wednesday, Jan 6']);
+});

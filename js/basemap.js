@@ -1,9 +1,14 @@
 // The map under the radar: OpenFreeMap's Liberty style, drawn by MapLibre, with larger names
-// and our own night colors. The plain USGS map steps in whenever that can't be shown.
+// and our own colors. The plain USGS map steps in whenever that can't be shown.
 const VENDOR = 'vendor/maplibre/';
 const PATIENCE_MS = 8000;
 const NAME_SCALE = 1.55;
 
+// Roads and land stay out of the radar's greens, yellows and reds
+const DAY = {
+  land: '#f3f5f7', built: '#e4e8ed', green: '#dfe9dc', water: '#a9cbee',
+  road: '#c2cbd6', mainRoad: '#8c9fb8', roadEdge: '#ffffff', border: '#7d8794',
+};
 const NIGHT = {
   land: '#3b4763', built: '#4a5675', green: '#3a4f60', water: '#1d2842',
   road: '#76849f', mainRoad: '#9aa8cc', roadEdge: '#2b3550', border: '#a9b8dc',
@@ -16,22 +21,23 @@ export function scaleSize(size, by) {
   return size.map((part, i) => (i >= 4 && i % 2 === 0 ? part * by : part));
 }
 
-function nightColor(id, type) {
-  if (id.startsWith('water')) return NIGHT.water;
-  if (id.startsWith('boundary')) return NIGHT.border;
-  if (id.includes('casing')) return NIGHT.roadEdge;
-  if (/motorway|trunk/.test(id)) return NIGHT.mainRoad;
-  if (type === 'line') return NIGHT.road;
-  return /wood|grass|park|wetland|pitch|cemetery/.test(id) ? NIGHT.green : NIGHT.built;
+function colorOf(colors, id, type) {
+  if (id.startsWith('water')) return colors.water;
+  if (id.startsWith('boundary')) return colors.border;
+  if (id.includes('casing')) return colors.roadEdge;
+  if (/motorway|trunk/.test(id)) return colors.mainRoad;
+  if (type === 'line') return colors.road;
+  return /wood|grass|park|wetland|pitch|cemetery/.test(id) ? colors.green : colors.built;
 }
 
-/** Liberty with larger, bolder names, recolored for night if asked. Leaves `liberty` as it was. */
+/** Liberty with larger, bolder names, in our day or night colors. Leaves `liberty` as it was. */
 export function mapStyle(liberty, night) {
   const style = structuredClone(liberty);
+  const colors = night ? NIGHT : DAY;
   // Neither shaded relief nor 3D buildings suit a radar map
   delete style.sources.ne2_shaded;
   style.layers = style.layers.filter(l => l.type !== 'raster' && l.type !== 'fill-extrusion'
-    && !(night && l.id === 'park_outline')); // its dots look like light rain
+    && l.id !== 'park_outline'); // its dots look like light rain
   for (const { id, type, layout = {}, paint } of style.layers) {
     const place = id.startsWith('label_');
     const water = id.startsWith('water');
@@ -40,13 +46,12 @@ export function mapStyle(liberty, night) {
       if (place) layout['text-font'] = ['Noto Sans Bold'];
       Object.assign(paint, { 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0 });
     }
-    if (!night) continue;
-    if (type === 'background') paint['background-color'] = NIGHT.land;
+    if (type === 'background') paint['background-color'] = colors.land;
     else if (type !== 'symbol') {
       delete paint['fill-pattern'];
       delete paint['fill-outline-color'];
-      paint[`${type}-color`] = nightColor(id, type);
-    } else if (!id.includes('shield') && !id.includes('arrow')) {
+      paint[`${type}-color`] = colorOf(colors, id, type);
+    } else if (night && !id.includes('shield') && !id.includes('arrow')) {
       Object.assign(paint, { 'text-color': water ? NIGHT.waterName : NIGHT.name, 'text-halo-color': NIGHT.nameEdge, 'text-halo-width': 2 });
       if (place) paint['icon-opacity'] = 0; // black dots
     }

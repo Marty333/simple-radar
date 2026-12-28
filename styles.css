@@ -501,10 +501,16 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .chart-days div { flex: none; }
 .chart-days span { position: sticky; left: 0; padding: 0 0.4rem 0 0; font-weight: 700; }
 .chart-days div + div span { padding-left: 0.4rem; }
+.chart-doubt { height: 1.3125em; font-size: 1rem; font-style: italic; } /* always there, so places line up */
+.chart-doubt div { border-left: 2px solid var(--line); }
+.chart-doubt span { position: sticky; left: 0; padding-left: 0.4rem; }
+#credit { margin: 1.25rem 0 0; font-size: 1rem; }
+#credit a { color: inherit; }
 
 #chart svg { display: block; }
 #chart text { fill: var(--text); }
 #chart .value { font-weight: 700; font-size: 1.15em; }
+#chart .veil { fill: var(--bg); fill-opacity: 0.5; }
 #chart .past { fill: var(--line); fill-opacity: 0.13; }
 #chart .rain-fell { fill: var(--chance-bar); }
 #chart .snow-fell { fill: var(--snow-bar); }

@@ -1,8 +1,10 @@
+import { loadOutlook } from './outlook.js';
 import { localConditions, milesBetween, rainCounts, rainEstimate } from './local.js';
 import { getJson } from './net.js';
 import { upcoming, precipitationKind, windText } from './summary.js';
 
 const OLD_AFTER = 2 * 60 * 60_000;
+const OUTLOOK_MS = 3 * 3_600_000; // new only every few hours
 const HOUR = 60 * 60_000;
 const PAST_HOURS = 12;
 const RAIN_MS = 30 * 60_000;
@@ -134,12 +136,13 @@ export async function nearestTown(lat, lon) {
 }
 
 export function createWeather(place, onChange) {
-  const data = { observation: null, readings: [], rain: null, hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false },
+  const data = { observation: null, readings: [], rain: null, hours: null, outlook: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false },
     failed: { conditions: false, forecast: false }, updated: { conditions: null, forecast: null } };
   let pointRequest = null;
   let stations = null;
   let history = { station: null, time: 0 };
   let rainDue = 0;
+  let outlookDue = 0;
 
   function point() {
     pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`)
@@ -216,7 +219,18 @@ export function createWeather(place, onChange) {
     } catch { /* the graph simply starts at the present */ }
   }
 
+  /** Only adds days to the graph, so it may fail quietly. */
+  async function refreshOutlook() {
+    if (Date.now() < outlookDue) return;
+    outlookDue = Date.now() + OUTLOOK_MS;
+    try {
+      data.outlook = await loadOutlook(place);
+      onChange(data);
+    } catch { outlookDue = 0; }
+  }
+
   async function loadForecast() {
+    refreshOutlook();
     const { forecast, forecastHourly } = await point();
     const results = await Promise.allSettled([
       getJson(forecastHourly).then(json => { data.hours = parseHours(json); onChange(data); }),
