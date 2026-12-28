@@ -188,24 +188,25 @@ button { font: inherit; }
 #now[aria-pressed="true"] { background: var(--button-text); border-color: transparent; color: var(--button); }
 
 /* Only there when the map has been moved */
-#home { position: absolute; right: 0.5rem; bottom: calc(2rem + 132px); visibility: hidden; box-shadow: var(--shadow); }
+#home { position: absolute; right: 0.5rem; bottom: calc(2rem + 164px); visibility: hidden; box-shadow: var(--shadow); }
 #home.needed { visibility: visible; }
 
 .round {
   position: absolute;
   right: 0.5rem;
-  width: 48px;
+  width: 64px;
   min-width: 0;
-  height: 48px;
+  height: 64px;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
   box-shadow: var(--shadow);
 }
-/* The touch area is larger than the circle */
+/* Big circles for big fingers, and the touch area is larger still */
+.btn.round::before { width: 1.9rem; height: 1.9rem; }
 .round::after { content: ""; position: absolute; inset: -7px; }
 #theme { bottom: 2rem; }
-#places-button { bottom: calc(2rem + 64px); }
+#places-button { bottom: calc(2rem + 80px); }
 
 /* Icons are decoration beside the text label, drawn in the label's color */
 .btn::before {
@@ -287,7 +288,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 }
 .arrow {
   flex: none;
-  width: 48px;
+  width: 56px;
   padding: 0;
   border: 0;
   background: none;
@@ -315,8 +316,10 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   min-width: 0;
   display: grid;
   grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
   align-items: center;
   gap: 0 0.75rem;
+  min-height: 124px; /* an easy target, and the same height for nearly every forecast */
   padding: 0.5rem 0.75rem 0.2rem;
   border: 0;
   background: none;
@@ -491,13 +494,13 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 
 /* Very large text */
 @container (max-width: 17em) {
-  #home { bottom: calc(3.5rem + 132px); }
-  #bar { padding: 0.3rem 0.75rem 0; }
+  #home { right: calc(0.5rem + 76px); bottom: calc(3.5rem + 80px); } /* beside, as the map is short */
+  #bar { grid-template-rows: none; padding: 0.3rem 0.75rem 0; }
   #bar-text { display: none; } /* still shown in Details */
   #bar .temperature { grid-area: 1 / 2; }
   #bar-summary { grid-column: 1 / -1; }
   #theme { bottom: 3.5rem; }
-  #places-button { bottom: calc(3.5rem + 64px); }
+  #places-button { bottom: calc(3.5rem + 80px); }
 }
 #details { container-type: inline-size; }
 @container (max-width: 17em) {
