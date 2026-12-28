@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#14294a"/><stop offset="1" stop-color="#2a5686"/></linearGradient>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- Kept inside the middle 80%, because phones crop icons to different shapes -->
+  <g transform="translate(17 32) scale(.9)">
+    <circle cx="314" cy="204" r="72" fill="#ffd23f"/>
+    <g fill="none" stroke="#5fe08a" stroke-width="23" stroke-linecap="round"><path d="M295.2 97.6A108 108 0 0 1 420.9 219.0" opacity="1"/><path d="M298.5 56.8A148 148 0 0 1 461.4 216.9" opacity="0.65"/></g>
+    <path d="M176 330a62 62 0 0 1-6-124A86 86 0 0 1 334 190a70 70 0 0 1 10 140z" fill="#fff" transform="translate(-26 26)"/>
+    <path d="M160 392l-14 36M230 392l-14 36M300 392l-14 36" stroke="#6cbcff" stroke-width="25" stroke-linecap="round"/>
+  </g>
+</svg>

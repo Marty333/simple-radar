@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Simple Radar</title>
-  <link rel="icon" href="data:,">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=f9f173c5e5">
-  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=f9f173c5e5","./js/chart.js":"./js/chart.js?v=f9f173c5e5","./js/config.js":"./js/config.js?v=f9f173c5e5","./js/details.js":"./js/details.js?v=f9f173c5e5","./js/icons.js":"./js/icons.js?v=f9f173c5e5","./js/local.js":"./js/local.js?v=f9f173c5e5","./js/main.js":"./js/main.js?v=f9f173c5e5","./js/net.js":"./js/net.js?v=f9f173c5e5","./js/nws.js":"./js/nws.js?v=f9f173c5e5","./js/places.js":"./js/places.js?v=f9f173c5e5","./js/radar.js":"./js/radar.js?v=f9f173c5e5","./js/summary.js":"./js/summary.js?v=f9f173c5e5","./js/theme.js":"./js/theme.js?v=f9f173c5e5"}}</script>
-  <script src="js/theme.js?v=f9f173c5e5"></script>
+  <link rel="stylesheet" href="styles.css?v=2acd0a8e39">
+  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=2acd0a8e39","./js/chart.js":"./js/chart.js?v=2acd0a8e39","./js/config.js":"./js/config.js?v=2acd0a8e39","./js/details.js":"./js/details.js?v=2acd0a8e39","./js/icons.js":"./js/icons.js?v=2acd0a8e39","./js/local.js":"./js/local.js?v=2acd0a8e39","./js/main.js":"./js/main.js?v=2acd0a8e39","./js/net.js":"./js/net.js?v=2acd0a8e39","./js/nws.js":"./js/nws.js?v=2acd0a8e39","./js/places.js":"./js/places.js?v=2acd0a8e39","./js/radar.js":"./js/radar.js?v=2acd0a8e39","./js/summary.js":"./js/summary.js?v=2acd0a8e39","./js/theme.js":"./js/theme.js?v=2acd0a8e39","./js/update.js":"./js/update.js?v=2acd0a8e39"}}</script>
+  <script src="js/theme.js?v=2acd0a8e39"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=f9f173c5e5"></script>
+  <script type="module" src="js/main.js?v=2acd0a8e39"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -96,6 +98,7 @@
     <ul id="places-list"></ul>
     <button id="add-place" class="btn" type="button">Add a place</button>
     <button id="places-close" class="btn primary" type="button">Close</button>
+    <button id="refresh" type="button"></button>
   </dialog>
 
   <dialog id="name-dialog" aria-labelledby="name-title">

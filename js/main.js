@@ -3,6 +3,7 @@ import { onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
 import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
+import { setupUpdates } from './update.js';
 
 const RADAR_MS = 5 * 60_000;
 const CONDITIONS_MS = 10 * 60_000;
@@ -13,6 +14,7 @@ const $ = id => document.getElementById(id);
 // A setup link opened while the app is already open only changes the hash.
 addEventListener('hashchange', () => location.reload());
 
+setupUpdates(() => Boolean(document.querySelector('dialog[open], .adding')));
 $('boot').hidden = true;
 const { place, badLink } = loadPlace();
 if (place) start(place);
