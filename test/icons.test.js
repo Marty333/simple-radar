@@ -37,6 +37,10 @@ test('text on every sky has enough contrast', async () => {
   assert.equal(skies.length, 16);
   for (const [, dark, name, colors] of skies) {
     const text = dark || /storm|night/.test(name) ? '#ffffff' : '#111111';
-    for (const color of colors.match(/#\w{6}/g)) assert.ok(contrast(text, color) >= 4.5, `${dark ?? ''}${name} ${color} ${contrast(text, color).toFixed(1)}`);
+    const cloudy = hex => '#' + hex.match(/\w\w/g).map(x => Math.round(parseInt(x, 16) * 0.88 + 0.12 * 255).toString(16).padStart(2, '0')).join('');
+    for (const color of colors.match(/#\w{6}/g)) {
+      const behind = !text.startsWith('#f') || /sun|clear/.test(name) ? color : cloudy(color); // white text also crosses faint clouds
+      assert.ok(contrast(text, behind) >= 4.5, `${dark ?? ''}${name} ${color} ${contrast(text, behind).toFixed(2)}`);
+    }
   }
 });
