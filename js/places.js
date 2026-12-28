@@ -4,7 +4,7 @@ import { makePlace, MAX_FAVORITES } from './config.js';
 
 const $ = id => document.getElementById(id);
 
-/** `app` supplies places(), current(), select(i), add(place), remove(i), mapCenter() and recenter(). */
+/** `app` supplies places(), current(), select(i), add(place), remove(i), mapCenter(), choosing(on) and recenter(). */
 export function setupPlaces(app) {
   let watcher = null;
 
@@ -43,6 +43,7 @@ export function setupPlaces(app) {
 
   function setAdding(adding) {
     $('app').classList.toggle('adding', adding);
+    app.choosing(adding);
     $('adding-hint').textContent = 'Slide the map under the pin.';
     watcher?.destroy();
     watcher = null;

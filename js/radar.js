@@ -9,6 +9,8 @@ const HOLD_MS = 1500;
 const STALE_AFTER = 30 * MINUTE;
 const RETRY_DELAYS = [2000, 6000];
 const HOME_ZOOM = 8;
+const MAX_ZOOM = 10;
+const STREET_ZOOM = 14; // while choosing a spot
 const MOVED_PX = 30; // how far off center counts as moved
 const LOADING_NOTICE_MS = 600; // don't flash a message for quick loads
 
@@ -89,10 +91,11 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     zoomControl: false,
     fadeAnimation: false,
     minZoom: 5,
-    maxZoom: 10,
+    maxZoom: MAX_ZOOM,
     maxBounds: [[15, -140], [58, -50]],
   }).setView(home, HOME_ZOOM);
   map.attributionControl.setPrefix(false);
+  map.createPane('radar').style.zIndex = 250; // above the base map; hidden by CSS while adding a place
 
   L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
     ...BIG_TILES,
@@ -161,6 +164,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     return new Promise(resolve => {
       const layer = createRadarLayer(`${IEM}/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${stamp(time)}/{z}/{x}/{y}.png`, {
         ...BIG_TILES,
+        pane: 'radar',
         opacity: 0,
         maxNativeZoom: 9,
         attribution: 'Radar: IEM, NOAA/NWS',
@@ -242,6 +246,11 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     resume: tick,
     toggle: () => setPlaying(!playing),
     center: () => map.getCenter(),
+    /** Lets the map zoom in to street level while a spot is being chosen. */
+    choosing(on) {
+      if (!on && map.getZoom() > MAX_ZOOM) map.setZoom(MAX_ZOOM, { animate: false });
+      map.setMaxZoom(on ? STREET_ZOOM : MAX_ZOOM);
+    },
     setPlace(next) {
       home = [next.lat, next.lon];
       label.textContent = next.name;

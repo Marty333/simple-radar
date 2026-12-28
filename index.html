@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=1f388929bc">
-  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=1f388929bc","./js/config.js":"./js/config.js?v=1f388929bc","./js/details.js":"./js/details.js?v=1f388929bc","./js/icons.js":"./js/icons.js?v=1f388929bc","./js/local.js":"./js/local.js?v=1f388929bc","./js/main.js":"./js/main.js?v=1f388929bc","./js/net.js":"./js/net.js?v=1f388929bc","./js/nws.js":"./js/nws.js?v=1f388929bc","./js/places.js":"./js/places.js?v=1f388929bc","./js/radar.js":"./js/radar.js?v=1f388929bc","./js/summary.js":"./js/summary.js?v=1f388929bc","./js/theme.js":"./js/theme.js?v=1f388929bc"}}</script>
-  <script src="js/theme.js?v=1f388929bc"></script>
+  <link rel="stylesheet" href="styles.css?v=ff4901f4e0">
+  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=ff4901f4e0","./js/config.js":"./js/config.js?v=ff4901f4e0","./js/details.js":"./js/details.js?v=ff4901f4e0","./js/icons.js":"./js/icons.js?v=ff4901f4e0","./js/local.js":"./js/local.js?v=ff4901f4e0","./js/main.js":"./js/main.js?v=ff4901f4e0","./js/net.js":"./js/net.js?v=ff4901f4e0","./js/nws.js":"./js/nws.js?v=ff4901f4e0","./js/places.js":"./js/places.js?v=ff4901f4e0","./js/radar.js":"./js/radar.js?v=ff4901f4e0","./js/summary.js":"./js/summary.js?v=ff4901f4e0","./js/theme.js":"./js/theme.js?v=ff4901f4e0"}}</script>
+  <script src="js/theme.js?v=ff4901f4e0"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=1f388929bc"></script>
+  <script type="module" src="js/main.js?v=ff4901f4e0"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -40,11 +40,7 @@
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
       <p id="radar-status" role="status" hidden></p>
-      <ul id="legend" aria-label="Rain and snow colors">
-        <li><span class="swatch light"></span>Light</li>
-        <li><span class="swatch moderate"></span>Moderate</li>
-        <li><span class="swatch heavy"></span>Heavy</li>
-      </ul>
+      <p id="legend">Light <span role="img" aria-label="to"></span> Heavy</p>
       <div id="pin"></div>
       <button id="places-button" class="btn round" type="button" aria-label="Places" title="Places"></button>
       <button id="theme" class="btn round" type="button"></button>

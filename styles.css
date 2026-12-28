@@ -100,19 +100,25 @@ body {
   position: absolute;
   left: 0.5rem;
   bottom: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.4rem 0.7rem;
+  padding: 0.15rem 0.7rem;
   border-radius: 1rem;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-  list-style: none;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  font-size: 0.95rem;
   pointer-events: none;
 }
-#legend li { display: flex; align-items: center; gap: 0.5rem; }
-.swatch { width: 1.5rem; height: 0.9rem; border-radius: 0.3rem; }
-.light { background: linear-gradient(90deg, #60b4d4, #43d67e, #0b840e); }
-.moderate { background: linear-gradient(90deg, #ffe200, #ffac00); }
-.heavy { background: linear-gradient(90deg, #f80000, #aa0000); }
+#legend span {
+  width: 6rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, #60b4d4, #43d67e, #0b840e, #ffe200, #ffac00, #f80000, #aa0000);
+}
+
+/* Choosing a spot needs a clear view of the map */
+.adding .leaflet-radar-pane, .adding #legend, .adding #radar-status { display: none; }
 
 #controls {
   display: flex;
@@ -186,11 +192,12 @@ button { font: inherit; }
 #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.5A8.5 8.5 0 0 1 9.5 3.500a9 9 0 1 0 11 11z'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4'/%3E%3C/svg%3E"); }
 
-/* Very large text: age on its own line, smaller legend */
+/* Very large text: age on its own line, shorter legend */
 @container (max-width: 17em) {
+  #legend { font-size: 0.7rem; }
+  #legend span { width: 3rem; }
   #age { order: -1; flex-basis: 100%; }
   #controls { gap: 0.4rem 0.75rem; padding: 0.4rem 0.75rem; }
-  #legend { top: 0.25rem; bottom: auto; font-size: 0.8rem; }
   #controls .btn::before { display: none; }
 }
 

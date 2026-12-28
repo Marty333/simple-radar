@@ -128,6 +128,7 @@ function start(home) {
       } else select(0);
     },
     mapCenter: radar.center,
+    choosing: radar.choosing,
     recenter: radar.goHome,
   });
   showPlace();
