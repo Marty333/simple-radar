@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 // A setup link opened while the app is already open only changes the hash.
 addEventListener('hashchange', () => location.reload());
 
+$('boot').hidden = true;
 const { place, badLink } = loadPlace();
 if (place) start(place);
 else {

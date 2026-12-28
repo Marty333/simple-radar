@@ -7,6 +7,7 @@ const HOLD_MS = 1500;
 const STALE_AFTER = 30 * MINUTE;
 const RETRY_DELAYS = [2000, 6000];
 const HOME_ZOOM = 8;
+const LOADING_NOTICE_MS = 600; // don't flash a message for quick loads
 
 // 256 px tiles drawn at 512 px: larger town names, and radar at its true ~1 km detail.
 const BIG_TILES = { tileSize: 512, zoomOffset: -1 };
@@ -103,6 +104,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
 
   L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
     ...BIG_TILES,
+    className: 'base-map', // recolored by CSS in dark mode
     attribution: 'Map: USGS',
   }).addTo(map);
 
@@ -112,12 +114,14 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
     .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 8], className: 'place' })
     .addTo(map);
 
-  const frames = new Map(); // time -> { layer, ready, loaded }; loaded stays true once it has ever been ready
+  const frames = new Map(); // time -> { layer, ready, loaded, failed }; loaded stays true once it has ever been ready
   let shown = null;
   let playing = !reducedMotion;
   let timer = 0;
   let refreshing = false;
   let failed = false;
+  let firstLoad = true;
+  let loadingSince = 0;
 
   const readyTimes = () => [...frames].filter(([, f]) => f.ready).map(([t]) => t).sort((a, b) => a - b);
 
@@ -130,16 +134,31 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
     onFrame(ageLabel(time, Date.now()));
   }
 
+  /** True while the loop is incomplete: at startup, or after moving the map. */
+  function isLoading() {
+    if (firstLoad) return true;
+    const usable = [...frames.values()].filter(f => !f.failed);
+    const ready = usable.filter(f => f.ready).length;
+    if (ready >= Math.min(FRAME_COUNT, usable.length)) {
+      loadingSince = 0;
+      return false;
+    }
+    loadingSince ||= Date.now();
+    return Date.now() - loadingSince > LOADING_NOTICE_MS;
+  }
+
   function updateStatus() {
+    const loading = isLoading();
     const newest = Math.max(...[...frames].filter(([, f]) => f.loaded).map(([t]) => t));
     if (newest === -Infinity) onStatus(failed ? 'Radar unavailable. Still trying.' : 'Loading radar…');
     else if (Date.now() - newest > STALE_AFTER) onStatus('Radar is not updating. This is an old picture.');
-    else onStatus('');
+    else onStatus(loading ? 'Loading radar…' : '');
   }
 
   function tick() {
     clearTimeout(timer);
     if (document.hidden) return;
+    updateStatus();
     const ready = readyTimes();
     if (playing && ready.length) show(nextTime(ready, shown ?? Infinity));
     else if (shown !== null) onFrame(ageLabel(shown, Date.now()));
@@ -155,10 +174,10 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
         maxNativeZoom: 9,
         attribution: 'Radar: IEM, NOAA/NWS',
       });
-      const frame = { layer, ready: false, loaded: false };
+      const frame = { layer, ready: false, loaded: false, failed: false };
       let errors = 0;
       let retries = 0;
-      layer.on('loading', () => { frame.ready = false; errors = 0; });
+      layer.on('loading', () => { frame.ready = frame.failed = false; errors = 0; });
       layer.on('tileerror', () => { errors++; });
       layer.on('load', () => {
         if (!errors) {
@@ -168,6 +187,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
         } else if (retries < RETRY_DELAYS.length) {
           setTimeout(() => { if (frames.get(time) === frame) layer.redraw(); }, RETRY_DELAYS[retries++]);
         } else {
+          frame.failed = true;
           resolve(false);
         }
       });
@@ -189,6 +209,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
       const times = frameTimes(await fetchLatestTime());
       const newest = times.at(-1);
       const first = shown === null;
+      for (const [time, frame] of frames) if (frame.failed && time !== shown) removeFrame(time); // try again
       const addMissing = async time => {
         if (!frames.has(time) && !await addFrame(time) && time !== shown) removeFrame(time);
       };
@@ -204,6 +225,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying }) {
         for (const time of [...frames.keys()]) if (!times.includes(time)) removeFrame(time);
       }
       failed = !ready.length;
+      firstLoad = false;
     } catch {
       failed = true;
     } finally {
