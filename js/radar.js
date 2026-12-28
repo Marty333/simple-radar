@@ -1,0 +1,236 @@
+const IEM = 'https://mesonet.agron.iastate.edu';
+const MINUTE = 60_000;
+const FRAME_COUNT = 12;
+const FRAME_STEP = 5 * MINUTE;
+const FRAME_MS = 400;
+const HOLD_MS = 1500;
+const STALE_AFTER = 30 * MINUTE;
+const RETRY_DELAYS = [2000, 6000];
+const HOME_ZOOM = 8;
+
+// 256 px tiles drawn at 512 px: larger town names, and radar at its true ~1 km detail.
+const BIG_TILES = { tileSize: 512, zoomOffset: -1 };
+
+/** Frame times in ms, oldest first, ending at `latest`. */
+export function frameTimes(latest) {
+  return Array.from({ length: FRAME_COUNT },
+    (_, i) => latest - (FRAME_COUNT - 1 - i) * FRAME_STEP);
+}
+
+/** UTC time as YYYYMMDDHHMM, the form IEM uses in layer names. */
+export function stamp(time) {
+  return new Date(time).toISOString().replace(/\D/g, '').slice(0, 12);
+}
+
+export function ageLabel(time, now) {
+  const minutes = Math.max(0, Math.round((now - time) / MINUTE));
+  if (minutes < 120) return `${minutes} min ago`;
+  return `${Math.floor(minutes / 60)} hours ago`;
+}
+
+/** The ready frame that follows `current`, wrapping to the oldest. */
+export function nextTime(readyTimes, current) {
+  return readyTimes.find(t => t > current) ?? readyTimes[0];
+}
+
+/**
+ * True for the dull colors IEM uses below about 11 dBZ. These echoes are mostly not
+ * reaching the ground, and they hide the map. The limits spare two lookalikes:
+ * pale extreme-storm colors (max above 215) and dark rain greens (min below 50).
+ */
+export function isFaint(r, g, b) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return max <= 215 && min >= 50 && max - min < 100;
+}
+
+function createRadarLayer(url, options) {
+  const layer = L.tileLayer(url, options);
+  layer.createTile = function (coords, done) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      if (!canvas.isConnected) return; // panned away meanwhile
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, 256, 256);
+      const d = pixels.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] && isFaint(d[i], d[i + 1], d[i + 2])) d[i + 3] = 0;
+      }
+      context.putImageData(pixels, 0, 0);
+      done(null, canvas);
+    };
+    image.onerror = () => { if (canvas.isConnected) done(new Error('Radar tile failed'), canvas); };
+    image.src = this.getTileUrl(coords);
+    return canvas;
+  };
+  return layer;
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function fetchLatestTime() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(`${IEM}/data/gis/images/4326/USCOMP/n0q_0.json`,
+        { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(25_000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const time = Date.parse((await response.json()).meta.valid);
+      if (!Number.isFinite(time)) throw new Error('No radar time');
+      return time;
+    } catch (error) {
+      if (attempt >= RETRY_DELAYS.length) throw error;
+      await wait(RETRY_DELAYS[attempt]);
+    }
+  }
+}
+
+export function createRadar(place, { onFrame, onStatus, onPlaying }) {
+  const home = [place.lat, place.lon];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const map = L.map('map', {
+    zoomControl: false,
+    fadeAnimation: false,
+    minZoom: 5,
+    maxZoom: 10,
+    maxBounds: [[15, -140], [58, -50]],
+  }).setView(home, HOME_ZOOM);
+  map.attributionControl.setPrefix(false);
+
+  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
+    ...BIG_TILES,
+    attribution: 'Map: USGS',
+  }).addTo(map);
+
+  const label = document.createElement('span');
+  label.textContent = place.name;
+  L.circleMarker(home, { radius: 9, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
+    .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 8], className: 'place' })
+    .addTo(map);
+
+  const frames = new Map(); // time -> { layer, ready, loaded }; loaded stays true once it has ever been ready
+  let shown = null;
+  let playing = !reducedMotion;
+  let timer = 0;
+  let refreshing = false;
+  let failed = false;
+
+  const readyTimes = () => [...frames].filter(([, f]) => f.ready).map(([t]) => t).sort((a, b) => a - b);
+
+  function show(time) {
+    if (time !== shown) {
+      frames.get(shown)?.layer.setOpacity(0);
+      frames.get(time).layer.setOpacity(0.65);
+      shown = time;
+    }
+    onFrame(ageLabel(time, Date.now()));
+  }
+
+  function updateStatus() {
+    const newest = Math.max(...[...frames].filter(([, f]) => f.loaded).map(([t]) => t));
+    if (newest === -Infinity) onStatus(failed ? 'Radar unavailable. Still trying.' : 'Loading radar…');
+    else if (Date.now() - newest > STALE_AFTER) onStatus('Radar is not updating. This is an old picture.');
+    else onStatus('');
+  }
+
+  function tick() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    const ready = readyTimes();
+    if (playing && ready.length) show(nextTime(ready, shown ?? Infinity));
+    else if (shown !== null) onFrame(ageLabel(shown, Date.now()));
+    timer = setTimeout(tick, shown !== null && shown === ready.at(-1) ? HOLD_MS : FRAME_MS);
+  }
+
+  /** Adds a frame. Resolves true once all its tiles have loaded, false if they can't be. */
+  function addFrame(time) {
+    return new Promise(resolve => {
+      const layer = createRadarLayer(`${IEM}/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${stamp(time)}/{z}/{x}/{y}.png`, {
+        ...BIG_TILES,
+        opacity: 0,
+        maxNativeZoom: 9,
+        attribution: 'Radar: IEM, NOAA/NWS',
+      });
+      const frame = { layer, ready: false, loaded: false };
+      let errors = 0;
+      let retries = 0;
+      layer.on('loading', () => { frame.ready = false; errors = 0; });
+      layer.on('tileerror', () => { errors++; });
+      layer.on('load', () => {
+        if (!errors) {
+          frame.ready = frame.loaded = true;
+          retries = 0;
+          resolve(true);
+        } else if (retries < RETRY_DELAYS.length) {
+          setTimeout(() => { if (frames.get(time) === frame) layer.redraw(); }, RETRY_DELAYS[retries++]);
+        } else {
+          resolve(false);
+        }
+      });
+      frames.set(time, frame);
+      layer.addTo(map);
+    });
+  }
+
+  function removeFrame(time) {
+    frames.get(time).layer.remove();
+    frames.delete(time);
+  }
+
+  async function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    updateStatus();
+    try {
+      const times = frameTimes(await fetchLatestTime());
+      const newest = times.at(-1);
+      const first = shown === null;
+      const addMissing = async time => {
+        if (!frames.has(time) && !await addFrame(time) && time !== shown) removeFrame(time);
+      };
+      await addMissing(newest);
+      if (first && frames.get(newest)?.ready) show(newest);
+      updateStatus();
+      await Promise.all(times.map(addMissing));
+
+      // Drop expired frames, but only once there is something newer to show.
+      const ready = readyTimes().filter(t => times.includes(t));
+      if (ready.length) {
+        if (!times.includes(shown)) show(ready.at(-1));
+        for (const time of [...frames.keys()]) if (!times.includes(time)) removeFrame(time);
+      }
+      failed = !ready.length;
+    } catch {
+      failed = true;
+    } finally {
+      refreshing = false;
+      updateStatus();
+    }
+    return !failed;
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    onPlaying(playing);
+    tick();
+  }
+
+  onPlaying(playing);
+  tick();
+
+  return {
+    refresh,
+    resume: tick,
+    toggle: () => setPlaying(!playing),
+    goHome() {
+      map.stop();
+      map.setView(home, HOME_ZOOM, { animate: false });
+      if (!reducedMotion) setPlaying(true);
+    },
+    resized: () => map.invalidateSize(),
+  };
+}

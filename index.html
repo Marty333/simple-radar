@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Radar</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main id="setup" hidden>
+    <h1>Simple Radar</h1>
+    <p id="setup-message">Open the setup link to finish.</p>
+  </main>
+
+  <main id="app" hidden>
+    <div id="map-area">
+      <div id="map" aria-label="Animated radar map"></div>
+      <p id="radar-status" role="status" hidden></p>
+      <ul id="legend" aria-label="Rain and snow colors">
+        <li><span class="swatch light"></span>Light</li>
+        <li><span class="swatch moderate"></span>Moderate</li>
+        <li><span class="swatch heavy"></span>Heavy</li>
+      </ul>
+    </div>
+    <div id="controls">
+      <button id="play" type="button">Pause</button>
+      <span id="age"></span>
+      <button id="home" type="button">Home</button>
+    </div>
+  </main>
+</body>
+</html>

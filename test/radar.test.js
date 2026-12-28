@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { frameTimes, stamp, ageLabel, nextTime, isFaint } from '../js/radar.js';
+
+const latest = Date.parse('2026-01-01T00:20:00Z');
+
+test('frames cover 55 minutes, oldest first, across midnight', () => {
+  const names = frameTimes(latest).map(stamp);
+  assert.equal(names.length, 12);
+  assert.equal(names[0], '202512312325');
+  assert.equal(names[11], '202601010020');
+});
+
+test('age label', () => {
+  assert.equal(ageLabel(latest, latest + 25 * 60_000), '25 min ago');
+  assert.equal(ageLabel(latest, latest - 60_000), '0 min ago');
+  assert.equal(ageLabel(latest, latest + 185 * 60_000), '3 hours ago');
+});
+
+test('next frame skips gaps and wraps to the oldest', () => {
+  assert.equal(nextTime([1, 2, 5], 2), 5);
+  assert.equal(nextTime([1, 2, 5], 5), 1);
+  assert.equal(nextTime([1, 2, 5], 3), 5);
+});
+
+test('hides faint echoes but keeps rain, hail and extreme colors', () => {
+  for (const c of [[144, 152, 180], [99, 118, 168], [199, 202, 166]]) assert.equal(isFaint(...c), true, `${c}`);
+  for (const c of [[96, 180, 212], [67, 214, 126], [50, 115, 8], [8, 98, 10], [255, 226, 0], [170, 0, 0], [255, 234, 255]]) {
+    assert.equal(isFaint(...c), false, `${c}`);
+  }
+});
