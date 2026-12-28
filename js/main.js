@@ -135,7 +135,7 @@ function start(home) {
         return dot;
       }));
     }
-    $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
+    $('chart-scroll').scrollLeft = $('hours').scrollLeft = $('tide-scroll').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);
     showNotices();

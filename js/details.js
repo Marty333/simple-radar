@@ -1,5 +1,6 @@
 import { weekChart, chartExtras } from './chart.js';
 import { extendHours } from './outlook.js';
+import { renderTides } from './tides.js';
 import { createShade } from './shade.js';
 import { drawIcon, iconName, skyName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
@@ -167,6 +168,7 @@ export function render(data) {
   renderChart(data, now);
   const columns = data.hours ? hourColumns(data.hours, data.timeZone, now) : [];
   $('hours').replaceChildren(...columns.length ? columns : [element('span', 'notice', missing(data.tried.forecast))]);
+  renderTides(data.tides, data.timeZone, now);
   const rows = data.days ? dayRows(data.days, now) : [];
   $('days').replaceChildren(...rows.length ? rows : emptyRows(data.tried.forecast));
 }
@@ -238,7 +240,7 @@ export function setupDetails(stepPlace) {
     $('app').inert = open;
     if (open) {
       $('details-scroll').scrollTop = 0;
-      $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
+      $('chart-scroll').scrollLeft = $('hours').scrollLeft = $('tide-scroll').scrollLeft = 0;
       $('details-name').focus({ preventScroll: true });
     } else {
       $('bar').focus({ preventScroll: true });
@@ -308,10 +310,10 @@ export function setupDetails(stepPlace) {
     });
   }
 
-  // The rest changes place too, except the graph and the hours, which scroll sideways themselves.
+  // The rest changes place too, except the graphs and the hours, which scroll sideways themselves.
   let scrollsItself = false;
   $('details-scroll').addEventListener('pointerdown', event => {
-    scrollsItself = [$('chart'), $('hours')].some(part => part.contains(event.target));
+    scrollsItself = [$('chart'), $('hours'), $('tide-scroll')].some(part => part.contains(event.target));
   });
   onDrag($('details-scroll'), {
     scrolls: true,
@@ -327,6 +329,7 @@ export function setupDetails(stepPlace) {
     if (entry.contentRect.width === chartWidth) return;
     chartWidth = entry.contentRect.width;
     drawChart();
+    renderTides.redraw();
   }).observe($('details-scroll'));
 
   sync(false); // a reload keeps the history entry, so reopen if it was open

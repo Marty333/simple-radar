@@ -504,6 +504,19 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .chart-doubt { height: 1.3125em; font-size: 1rem; font-style: italic; } /* always there, so places line up */
 .chart-doubt div { border-left: 2px solid var(--line); }
 .chart-doubt span { position: sticky; left: 0; padding-left: 0.4rem; }
+/* Tides */
+#tide-now { margin: 0 0 0.6rem; font-weight: 600; }
+#tide-scroll { margin: 0 -1rem; padding-left: 1rem; font-size: 1.125rem; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+#tide-scroll svg { display: block; }
+#tide-scroll text { fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+#tide-scroll .time { font-weight: 700; }
+#tide-scroll .water { fill: var(--chance-bar); fill-opacity: 0.3; }
+#tide-scroll .surface { fill: none; stroke: var(--chance-bar); stroke-width: 3; }
+#tide-scroll .turn { fill: var(--chance-bar); stroke: var(--bg); stroke-width: 2; }
+#tide-scroll .midnight { stroke: var(--line); stroke-opacity: 0.7; stroke-dasharray: 5 5; }
+#tide-scroll .now-line { stroke: var(--text); stroke-width: 2.5; }
+#tide-scroll .now-dot { fill: var(--text); stroke: var(--bg); stroke-width: 2.5; }
+#tide-source { margin: 0.4rem 0 0; font-size: 1rem; }
 #credit { margin: 1.25rem 0 0; font-size: 1rem; }
 #credit a { color: inherit; }
 

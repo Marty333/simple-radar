@@ -9,7 +9,7 @@ const NEAR_FREEZING = 8;
 const FLAKE = 'M0-6V6M-5.200-3L5.200 3M-5.200 3L5.200-3';
 const RAIN_SHARE = 0.6; // and a 100% chance of rain would fill this much from the bottom
 
-function shape(tag, attributes, text) {
+export function shape(tag, attributes, text) {
   const node = document.createElementNS(NS, tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   if (text !== undefined) node.textContent = text;
