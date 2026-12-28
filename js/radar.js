@@ -1,3 +1,4 @@
+import { addBaseMap } from './basemap.js';
 import { getJson } from './net.js';
 
 const IEM = 'https://mesonet.agron.iastate.edu';
@@ -97,11 +98,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   map.attributionControl.setPrefix(false);
   map.createPane('radar').style.zIndex = 250; // above the base map; hidden by CSS while adding a place
 
-  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
-    ...BIG_TILES,
-    className: 'base-map', // recolored by CSS in dark mode
-    attribution: 'Map: USGS',
-  }).addTo(map);
+  addBaseMap(map, BIG_TILES);
 
   const label = document.createElement('span');
   label.textContent = place.name;
@@ -167,7 +164,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
         pane: 'radar',
         opacity: 0,
         maxNativeZoom: 9,
-        attribution: 'Radar: IEM, NOAA/NWS',
+        attribution: 'Radar: IEM, NWS',
       });
       const frame = { layer, ready: false, loaded: false, failed: false };
       let errors = 0;

@@ -1,0 +1,6 @@
+liberty.json is the unmodified "Liberty" style from https://tiles.openfreemap.org/styles/liberty
+
+It is a fork of OSM Liberty (https://github.com/maputnik/osm-liberty), itself a fork of OSM Bright,
+derived from Mapbox Open Styles. Code: BSD 3-Clause License. Design: CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/. The app changes its label sizes and colors when it runs.
+Map data: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
