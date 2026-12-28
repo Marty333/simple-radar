@@ -1,4 +1,5 @@
 import { weekChart, chartExtras } from './chart.js';
+import { createShade } from './shade.js';
 import { drawIcon, iconName, skyName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from './summary.js';
@@ -224,13 +225,14 @@ export function setupDetails(stepPlace) {
   const pane = $('details');
   let open = false;
   let leaving = false;
+  const shade = createShade({ pane, page: $('details-page'), header: $('details-header'), footer: $('details-footer'), bar: $('top') });
 
-  function sync() {
+  function sync(animate = true) {
     const wanted = Boolean(history.state?.details);
     leaving = false;
     if (wanted === open) return;
     open = wanted;
-    pane.style.transform = '';
+    shade.settle(open, animate);
     pane.classList.toggle('open', open);
     $('app').inert = open;
     if (open) {
@@ -259,23 +261,30 @@ export function setupDetails(stepPlace) {
   $('bar').addEventListener('click', () => { if (!stepped) show(); });
   onTap($('back'), close);
   addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-  addEventListener('popstate', sync);
+  addEventListener('popstate', () => sync());
 
   // Swipes start only on the fixed strips, so they can't interfere with scrolling:
   // down on the location bar or the alert above it opens, up on either end of the pane closes, and sideways changes place.
-  const follow = dy => { pane.style.transform = dy < 0 ? `translateY(${dy}px)` : ''; };
+  // The page follows the finger, and lets go either way when the finger lifts.
   for (const strip of [$('bar'), $('alert-banner')]) {
+    let pulling = false;
     onDrag(strip, {
       move(dy, dx) {
-        if (isSideways(dx, dy)) {
+        if (!pulling && isSideways(dx, dy)) {
           stepped = true;
           stepPlace(dx < 0 ? 1 : -1);
           return true;
         }
-        if (dy > SWIPE_PX) {
-          show();
-          return true;
-        }
+        if (dy > TAP_PX && dy > Math.abs(dx)) pulling = true;
+        if (pulling) shade.follow(dy, false);
+      },
+      end(dy) {
+        if (!pulling) return;
+        pulling = false;
+        stepped = true; // a mouse sends a click right after this
+        setTimeout(() => { stepped = false; });
+        if (dy > SWIPE_PX) show();
+        else shade.settle(false);
       },
     });
   }
@@ -284,18 +293,16 @@ export function setupDetails(stepPlace) {
       move(dy, dx) {
         if (leaving) return;
         if (isSideways(dx, dy)) {
-          pane.classList.remove('dragging');
-          follow(0);
+          shade.settle(true, false);
           stepPlace(dx < 0 ? 1 : -1);
           return true;
         }
-        pane.classList.add('dragging');
-        follow(dy);
+        shade.follow(Math.min(0, dy), true);
       },
       end(dy) {
-        pane.classList.remove('dragging');
+        if (leaving) return;
         if (dy < -SWIPE_PX) close();
-        else follow(0);
+        else shade.settle(true);
       },
     });
   }
@@ -321,6 +328,6 @@ export function setupDetails(stepPlace) {
     drawChart();
   }).observe($('details-scroll'));
 
-  sync(); // a reload keeps the history entry, so reopen if it was open
+  sync(false); // a reload keeps the history entry, so reopen if it was open
   return { show };
 }

@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=6d6bb06ad2">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=6d6bb06ad2","./js/basemap.js":"./js/basemap.js?v=6d6bb06ad2","./js/chart.js":"./js/chart.js?v=6d6bb06ad2","./js/config.js":"./js/config.js?v=6d6bb06ad2","./js/details.js":"./js/details.js?v=6d6bb06ad2","./js/icons.js":"./js/icons.js?v=6d6bb06ad2","./js/local.js":"./js/local.js?v=6d6bb06ad2","./js/main.js":"./js/main.js?v=6d6bb06ad2","./js/net.js":"./js/net.js?v=6d6bb06ad2","./js/nws.js":"./js/nws.js?v=6d6bb06ad2","./js/online.js":"./js/online.js?v=6d6bb06ad2","./js/places.js":"./js/places.js?v=6d6bb06ad2","./js/radar.js":"./js/radar.js?v=6d6bb06ad2","./js/summary.js":"./js/summary.js?v=6d6bb06ad2","./js/theme.js":"./js/theme.js?v=6d6bb06ad2","./js/timeline.js":"./js/timeline.js?v=6d6bb06ad2","./js/update.js":"./js/update.js?v=6d6bb06ad2"}}</script>
-  <script src="js/theme.js?v=6d6bb06ad2"></script>
+  <link rel="stylesheet" href="styles.css?v=136b517068">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=136b517068","./js/basemap.js":"./js/basemap.js?v=136b517068","./js/chart.js":"./js/chart.js?v=136b517068","./js/config.js":"./js/config.js?v=136b517068","./js/details.js":"./js/details.js?v=136b517068","./js/icons.js":"./js/icons.js?v=136b517068","./js/local.js":"./js/local.js?v=136b517068","./js/main.js":"./js/main.js?v=136b517068","./js/net.js":"./js/net.js?v=136b517068","./js/nws.js":"./js/nws.js?v=136b517068","./js/online.js":"./js/online.js?v=136b517068","./js/places.js":"./js/places.js?v=136b517068","./js/radar.js":"./js/radar.js?v=136b517068","./js/shade.js":"./js/shade.js?v=136b517068","./js/summary.js":"./js/summary.js?v=136b517068","./js/theme.js":"./js/theme.js?v=136b517068","./js/timeline.js":"./js/timeline.js?v=136b517068","./js/update.js":"./js/update.js?v=136b517068"}}</script>
+  <script src="js/theme.js?v=136b517068"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=6d6bb06ad2"></script>
+  <script type="module" src="js/main.js?v=136b517068"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -72,6 +72,7 @@
   </main>
 
   <section id="details" role="dialog" aria-modal="true" aria-labelledby="details-name" hidden>
+    <div id="details-page">
     <header id="details-header" class="sky">
       <button class="arrow previous" type="button" hidden></button>
       <div>
@@ -108,6 +109,7 @@
     <footer id="details-footer">
       <button id="back" class="btn primary" type="button">Back to Map</button>
     </footer>
+    </div>
   </section>
 
   <dialog id="places" aria-labelledby="places-title">
