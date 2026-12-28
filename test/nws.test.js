@@ -85,5 +85,5 @@ test('a gauge at the spot corrects the forecast wording', () => {
 });
 test('says where the reading comes from', () => {
   assert.equal(sourceText({ miles: 0.4 }), 'Measured 1 mile away');
-  assert.equal(sourceText({ station: 'Springfield', miles: 25.9 }), 'Measured at Springfield, 26 miles away');
+  assert.equal(sourceText({ station: 'Springfield', miles: 25.9 }), 'Measured 26 miles away, at Springfield');
 });

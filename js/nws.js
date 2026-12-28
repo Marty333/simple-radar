@@ -113,10 +113,10 @@ function skyText(forecast, raining) {
   return forecast;
 }
 
-/** "Measured 2 miles away", or "Measured at West Point, 26 miles away". */
+/** "Measured 2 miles away", or "Measured 26 miles away, at West Point". */
 export function sourceText({ station, miles }) {
   const distance = Math.max(1, Math.round(miles));
-  return `Measured ${station ? `at ${station}, ` : ''}${distance} mile${distance === 1 ? '' : 's'} away`;
+  return `Measured ${distance} mile${distance === 1 ? '' : 's'} away${station ? `, at ${station}` : ''}`;
 }
 
 /** The observation, or the current hour's forecast labeled as such, or null. */

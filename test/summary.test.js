@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summaryLine, precipitationKind, clock } from '../js/summary.js';
+import { summaryLine, precipitationKind, clock, withoutChance } from '../js/summary.js';
 
 const HOUR = 3_600_000;
 const TZ = 'America/New_York';
@@ -41,3 +41,9 @@ test('most hazardous kind within the described spell', () => {
   assert.equal(precipitationKind(['Partly Sunny']), null);
 });
 test('times use the location, not the device', () => assert.equal(clock(noon, 'America/Los_Angeles'), '9 AM'));
+test('likelihood words are dropped beside a percentage', () => {
+  assert.equal(withoutChance('Chance Rain Showers then Mostly Sunny'), 'Rain Showers then Mostly Sunny');
+  assert.equal(withoutChance('Rain Likely then Slight Chance Rain'), 'Rain');
+  assert.equal(withoutChance('Mostly Cloudy then Slight Chance Light Snow'), 'Mostly Cloudy then Light Snow');
+  assert.equal(withoutChance('Sunny'), 'Sunny');
+});

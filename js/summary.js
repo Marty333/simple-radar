@@ -18,6 +18,15 @@ export function precipitationKind(texts) {
   return KINDS.find(([, pattern]) => texts.some(t => pattern.test(t)))?.[0] ?? null;
 }
 
+/**
+ * The forecast without its words for likelihood, for use beside the percentage:
+ * "Chance Rain Showers then Mostly Sunny" becomes "Rain Showers then Mostly Sunny".
+ */
+export function withoutChance(text) {
+  const parts = text.replace(/\b(slight chance|chance|likely)\b/gi, '').split(/\bthen\b/i).map(p => p.replace(/\s+/g, ' ').trim());
+  return parts.filter((part, i) => part && part !== parts[i - 1]).join(' then ') || text;
+}
+
 /** "3 PM", or "3:20 PM" with minutes. */
 export function clock(time, timeZone, minutes = false) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', ...(minutes && { minute: '2-digit' }), timeZone })

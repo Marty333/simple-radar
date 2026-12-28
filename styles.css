@@ -306,16 +306,9 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #details-header > div { flex: 1; min-width: 0; padding: 0.75rem 1rem; }
 #details-header .arrow:not([hidden]) ~ div { padding-inline: 0; }
 #details h1 { margin: 0; font-size: 1.4rem; outline: none; overflow-wrap: anywhere; }
-#details-header p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  margin: 0.25rem 0 0;
-}
-
-#details-source { flex-basis: 100%; }
-#details-source:empty { display: none; }
+#details-header p { min-height: 1.3em; margin: 0; }
+#details-header p:first-of-type { display: flex; align-items: center; gap: 0 1rem; min-height: 3.4rem; }
+#details-source { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
 
 #details-scroll {
   flex: 1;
@@ -327,17 +320,39 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 }
 #details h2 { margin: 1.25rem 0 0.25rem; font-size: 1.4rem; }
 
+/* Every place takes the same room here, so that changing place doesn't move anything */
 .rows { margin: 0; padding: 0; list-style: none; }
 .row {
   display: grid;
-  grid-template-columns: 7rem 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: minmax(2.1rem, auto) minmax(1.3em, auto) minmax(1.3em, auto);
   align-items: center;
-  gap: 0 0.75rem;
-  padding: 0.65rem 0;
+  gap: 0 0.6rem;
+  padding: 0.6rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
 }
-.when { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; font-weight: 600; }
-#days .when { flex-direction: column; align-items: flex-start; }
+.row .when { font-weight: 700; }
+.row .what, .row .chance { grid-column: 2 / -1; font-size: 1.125rem; }
+.row .degrees { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.6rem; }
+
+#hours {
+  display: flex;
+  min-height: 9.6rem;
+  margin: 0 -1rem;
+  padding: 0 1rem;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.hour-day { flex: none; }
+.hour-day + .hour-day { border-left: 1px dashed var(--line); }
+.day-name { position: sticky; left: 0; padding: 0 0.4rem; font-weight: 700; white-space: nowrap; }
+.hour-day:first-child .day-name { padding-left: 0; }
+.hour-day ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.hour { position: relative; display: flex; flex-direction: column; align-items: center; width: 3.9rem; padding: 0.3rem 0; }
+.hour .when { font-size: 1.125rem; }
+.hour .degrees { font-size: 1.4rem; }
+.hour .chance { min-height: 1.3em; font-size: 1.125rem; }
 .icon { flex: none; width: 2.1rem; height: 2.1rem; }
 .i-sun, .i-bolt { fill: var(--sun); }
 .i-rays { stroke: var(--sun); stroke-width: 2.4; stroke-linecap: round; }
@@ -347,24 +362,22 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .i-flakes { stroke-width: 1.5; }
 .i-ice { fill: var(--chance-bar); }
 .i-mist { fill: none; stroke: var(--cloud); stroke-width: 2.6; stroke-linecap: round; }
-.chance { display: block; color: var(--chance); font-weight: 600; }
-.degrees { font-weight: 700; text-align: right; }
-.degrees span { display: block; }
-#hours .degrees { font-size: 1.5rem; }
-.day-break { padding: 0.9rem 0 0.3rem; font-weight: 700; }
-.notice { padding: 0.75rem 0; }
+.chance { color: var(--chance); font-weight: 600; }
+.degrees { font-weight: 700; }
+.notice { grid-column: 1 / -1; align-self: center; }
 
 #chart { margin: 1rem 0 0; font-size: 1.125rem; }
-#chart-key { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin: 0 0 0.5rem; }
+#chart-key { display: flex; flex-wrap: wrap; gap: 0 1.1rem; align-content: start; min-height: 2.6em; margin: 0 0 0.5rem; font-size: 1rem; }
 .key-fell::before { width: 1.2rem; height: 0.7rem; background: var(--chance-bar); }
 #chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
 .key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
-.key-freezing::before { width: 1.4rem; border-top: 2px dashed var(--freezing); opacity: 0.7; }
+.key-freezing::before { width: 1.4rem; border-top: 2px dashed var(--freezing); opacity: 0.85; }
 .key-bar::before, .key-snow::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
 #chart-key .key-snow::before { background: var(--snow-bar); }
 
 /* Runs to the screen edges, so the cut-off graph shows there is more to the right */
 #chart-scroll {
+  min-height: calc(170px + 4.55em); /* the drawing's own height */
   margin: 0 -1rem;
   padding-left: 1rem;
   overflow: auto hidden;
@@ -382,7 +395,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #chart .past { fill: var(--line); fill-opacity: 0.13; }
 #chart .rain-fell { fill: var(--chance-bar); }
 #chart .snow-fell { fill: var(--snow-bar); }
-#chart .freezing { stroke: var(--freezing); stroke-opacity: 0.6; stroke-dasharray: 3 5; }
+#chart .freezing { stroke: var(--freezing); stroke-width: 1.3; stroke-opacity: 0.85; stroke-dasharray: 5 4; }
 #chart .flake { fill: none; stroke: var(--flake); stroke-width: 1.6; stroke-linecap: round; }
 .rain-color { stop-color: var(--chance-bar); }
 .snow-color { stop-color: var(--snow-bar); }
@@ -425,8 +438,9 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #details { container-type: inline-size; }
 @container (max-width: 17em) {
   #back::before { display: none; }
-  .row { grid-template-columns: 1fr auto; }
-  .row .what { grid-row: 2; grid-column: 1 / -1; }
+  .row { grid-template-columns: auto 1fr; }
+  .row .degrees, .row .what, .row .chance { grid-column: 1 / -1; justify-content: flex-start; }
+  #details-source { white-space: normal; }
 }
 
 /* Places */

@@ -76,7 +76,7 @@ function start(home) {
       arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
         : `Previous place, ${places.at(current - 1).name}`;
     }
-    $('chart-scroll').scrollLeft = 0;
+    $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);
     checks.forEach(check => check());

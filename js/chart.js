@@ -83,7 +83,7 @@ export function chartExtras(past, hours) {
   const kinds = hours.map(wintryKind);
   return {
     freezing: low <= FREEZING && high >= FREEZING,
-    wintry: kinds.includes('Ice') ? 'Chance of snow or ice' : kinds.includes('Snow') ? 'Chance of snow' : '',
+    wintry: kinds.includes('Ice') ? 'Snow or ice chance' : kinds.includes('Snow') ? 'Snow chance' : '',
   };
 }
 

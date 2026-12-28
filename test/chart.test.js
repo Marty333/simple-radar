@@ -33,8 +33,8 @@ test('days stay lined up when the clocks change', () => {
 test('snow and ice are told apart from rain, hour by hour', () => {
   const hours = ['Rain', 'Light Snow', 'Rain And Snow', 'Sunny'].map(text => ({ text, temperature: 40 }));
   assert.deepEqual(wintrySpans(hours), [{ from: 0, to: 1, wintry: false }, { from: 1, to: 3, wintry: true }, { from: 3, to: 4, wintry: false }]);
-  assert.equal(chartExtras([], hours).wintry, 'Chance of snow');
-  assert.equal(chartExtras([], [...hours, { text: 'Freezing Rain', temperature: 31 }]).wintry, 'Chance of snow or ice');
+  assert.equal(chartExtras([], hours).wintry, 'Snow chance');
+  assert.equal(chartExtras([], [...hours, { text: 'Freezing Rain', temperature: 31 }]).wintry, 'Snow or ice chance');
   assert.equal(chartExtras([], [{ text: 'Rain', temperature: 40 }]).wintry, '');
 });
 test('the freezing line appears only when temperatures come near it', () => {

@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=f571581188">
-  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=f571581188","./js/chart.js":"./js/chart.js?v=f571581188","./js/config.js":"./js/config.js?v=f571581188","./js/details.js":"./js/details.js?v=f571581188","./js/icons.js":"./js/icons.js?v=f571581188","./js/local.js":"./js/local.js?v=f571581188","./js/main.js":"./js/main.js?v=f571581188","./js/net.js":"./js/net.js?v=f571581188","./js/nws.js":"./js/nws.js?v=f571581188","./js/places.js":"./js/places.js?v=f571581188","./js/radar.js":"./js/radar.js?v=f571581188","./js/summary.js":"./js/summary.js?v=f571581188","./js/theme.js":"./js/theme.js?v=f571581188"}}</script>
-  <script src="js/theme.js?v=f571581188"></script>
+  <link rel="stylesheet" href="styles.css?v=f9f173c5e5">
+  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=f9f173c5e5","./js/chart.js":"./js/chart.js?v=f9f173c5e5","./js/config.js":"./js/config.js?v=f9f173c5e5","./js/details.js":"./js/details.js?v=f9f173c5e5","./js/icons.js":"./js/icons.js?v=f9f173c5e5","./js/local.js":"./js/local.js?v=f9f173c5e5","./js/main.js":"./js/main.js?v=f9f173c5e5","./js/net.js":"./js/net.js?v=f9f173c5e5","./js/nws.js":"./js/nws.js?v=f9f173c5e5","./js/places.js":"./js/places.js?v=f9f173c5e5","./js/radar.js":"./js/radar.js?v=f9f173c5e5","./js/summary.js":"./js/summary.js?v=f9f173c5e5","./js/theme.js":"./js/theme.js?v=f9f173c5e5"}}</script>
+  <script src="js/theme.js?v=f9f173c5e5"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=f571581188"></script>
+  <script type="module" src="js/main.js?v=f9f173c5e5"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -64,25 +64,25 @@
         <p>
           <span id="details-temperature" class="temperature"></span>
           <span id="details-text"></span>
-          <span id="details-wind"></span>
-          <span id="details-source"></span>
         </p>
+        <p id="details-wind"></p>
+        <p id="details-source"></p>
       </div>
       <button class="arrow next" type="button" hidden></button>
     </header>
     <div id="details-scroll">
-      <div id="chart" hidden>
+      <div id="chart">
         <p id="chart-key">
           <span class="key-line">Temperature</span>
           <span class="key-freezing" hidden>Freezing (32°)</span>
-          <span class="key-bar">Chance of rain</span>
+          <span class="key-bar">Rain chance</span>
           <span class="key-snow" hidden></span>
-          <span class="key-fell" hidden></span>
+          <span class="key-fell" hidden>Already fell</span>
         </p>
         <div id="chart-scroll" tabindex="0" role="group" aria-label="Forecast graph, scrolls sideways"></div>
       </div>
       <h2>Next 24 hours</h2>
-      <ul id="hours" class="rows"></ul>
+      <div id="hours" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"></div>
       <h2>Next 7 days</h2>
       <ul id="days" class="rows"></ul>
     </div>

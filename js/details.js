@@ -1,7 +1,7 @@
 import { weekChart, chartExtras } from './chart.js';
 import { weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
-import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
+import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from './summary.js';
 
 const SWIPE_PX = 50;
 const TAP_PX = 10;
@@ -14,36 +14,45 @@ function element(tag, className, text) {
   return node;
 }
 
-function chanceText(chance, text) {
-  if (!chance || chance < 10) return '';
-  const kind = precipitationKind([text]);
-  return `${chance}% chance${kind ? ` of ${kind.toLowerCase()}` : ''}`;
-}
+const likely = chance => chance >= 10; // smaller chances aren't worth mentioning
 
-function row(when, isDay, temperatures, text, chance) {
-  const item = element('li', 'row');
-  const description = element('span', 'what', text);
-  const likely = chanceText(chance, text);
-  if (likely) description.append(element('span', 'chance', likely));
-  const time = element('span', 'when', when);
-  time.append(weatherIcon(text, isDay));
-  item.append(time, description, temperatures);
-  return item;
-}
-
-function hourRows(hours, timeZone, now) {
+/** One narrow column per hour, grouped by day. */
+function hourColumns(hours, timeZone, now) {
   const dayName = time => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(time);
-  const items = [];
-  let day = dayName(now);
+  const groups = [];
+  let day = '';
   for (const hour of upcoming(hours, now).slice(0, 24)) {
-    if (dayName(hour.start) !== day && hour.start > now) {
+    if (dayName(hour.start) !== day) {
+      const name = day ? 'Tomorrow' : 'Today';
       day = dayName(hour.start);
-      items.push(element('li', 'day-break', day));
+      const group = element('div', 'hour-day');
+      group.append(element('span', 'day-name', groups.length > 1 ? day : name), element('ul'));
+      groups.push(group);
     }
-    items.push(row(hour.start <= now ? 'Now' : clock(hour.start, timeZone), hour.isDay,
-      element('span', 'degrees', `${hour.temperature}°`), hour.text, hour.chance));
+    const column = element('li', 'hour');
+    column.append(
+      element('span', 'when', hour.start <= now ? 'Now' : clock(hour.start, timeZone)),
+      weatherIcon(hour.text, hour.isDay),
+      element('span', 'visually-hidden', hour.text),
+      element('span', 'degrees', `${hour.temperature}°`),
+      element('span', 'chance', likely(hour.chance) ? `${hour.chance}%` : ''),
+    );
+    groups.at(-1).lastChild.append(column);
   }
-  return items;
+  return groups;
+}
+
+/** "39% chance of rain, 60% at night"; the night only when it is wetter than the day. */
+function dayChance(day) {
+  const night = day.night && day.night.chance > (day.chance ?? 0) && likely(day.night.chance) ? day.night : null;
+  const words = ({ chance, text }) => {
+    const kind = precipitationKind([text]);
+    return `${chance}% chance${kind ? ` of ${kind.toLowerCase()}` : ''}`;
+  };
+  if (!likely(day.chance)) return night ? `${words(night)} at night` : '';
+  if (!night) return words(day);
+  const sameKind = precipitationKind([night.text]) === precipitationKind([day.text]);
+  return `${words(day)}, ${sameKind ? `${night.chance}%` : words(night).replace(' chance of', '')} at night`;
 }
 
 function dayRows(days, now) {
@@ -51,17 +60,24 @@ function dayRows(days, now) {
     const degrees = element('span', 'degrees');
     if (day.high !== null) degrees.append(element('span', '', `High ${day.high}°`));
     if (day.low !== null) degrees.append(element('span', '', `Low ${day.low}°`));
-    const item = row(day.name, day.high !== null, degrees, day.text, day.chance);
-    // Mention the night only when it is wetter than the day
-    const night = day.night && day.night.chance > (day.chance ?? 0) ? chanceText(day.night.chance, day.night.text) : '';
-    if (night) item.querySelector('.what').append(element('span', 'chance', `${night} at night`));
+    const item = element('li', 'row');
+    item.append(weatherIcon(day.text, day.high !== null), element('span', 'when', day.name), degrees,
+      element('span', 'what', likely(day.chance) ? withoutChance(day.text) : day.text),
+      element('span', 'chance', dayChance(day)));
     return item;
   });
 }
 
-function fill(list, items, tried) {
-  if (!items.length) items = [element('li', 'notice', tried ? 'Unavailable right now' : 'Loading…')];
-  list.replaceChildren(...items);
+/** What to say where there is nothing to show yet. */
+const missing = tried => (tried ? 'Unavailable right now' : 'Loading…');
+
+/** Empty rows of the usual size, so that the page doesn't jump while a place loads. */
+function emptyRows(tried) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const item = element('li', 'row');
+    item.append(element('span', 'notice', i ? '' : missing(tried)));
+    return item;
+  });
 }
 
 const HOURS_IN_VIEW = 54; // a bit over two days
@@ -71,8 +87,12 @@ function renderChart(data, now) {
   const box = $('chart');
   const scroller = $('chart-scroll');
   const hours = upcoming(data.hours ?? [], now);
-  box.hidden = hours.length < 2;
-  const past = box.hidden ? [] : pastHours(data.readings, hours[0].start, data.rain);
+  if (hours.length < 2) {
+    drawChart = () => {};
+    scroller.replaceChildren(element('span', 'notice', missing(data.tried.forecast)));
+    return;
+  }
+  const past = pastHours(data.readings, hours[0].start, data.rain);
   drawChart = () => {
     if (!scroller.clientWidth) return;
     const position = scroller.scrollLeft;
@@ -85,12 +105,9 @@ function renderChart(data, now) {
     box.querySelector('.key-freezing').hidden = !freezing;
     box.querySelector('.key-snow').hidden = !wintry;
     box.querySelector('.key-snow').textContent = wintry;
-    const fell = past.map(h => h.fell).filter(Boolean);
-    const key = box.querySelector('.key-fell');
-    key.hidden = !fell.length;
-    key.textContent = fell.some(kind => kind === 'Snow' || kind === 'Ice') ? 'Rain or snow fell' : 'Rain fell';
+    box.querySelector('.key-fell').hidden = !past.some(h => h.fell);
   };
-  if (!box.hidden) drawChart();
+  drawChart();
 }
 
 /** Fills in both the location bar and the details pane. */
@@ -113,8 +130,10 @@ export function render(data) {
     ? summaryLine(data.hours, data.timeZone, now) : 'Loading forecast…';
 
   renderChart(data, now);
-  fill($('hours'), data.hours ? hourRows(data.hours, data.timeZone, now) : [], data.tried.forecast);
-  fill($('days'), data.days ? dayRows(data.days, now) : [], data.tried.forecast);
+  const columns = data.hours ? hourColumns(data.hours, data.timeZone, now) : [];
+  $('hours').replaceChildren(...columns.length ? columns : [element('span', 'notice', missing(data.tried.forecast))]);
+  const rows = data.days ? dayRows(data.days, now) : [];
+  $('days').replaceChildren(...rows.length ? rows : emptyRows(data.tried.forecast));
 }
 
 /**
@@ -183,7 +202,7 @@ export function setupDetails(stepPlace) {
     $('app').inert = open;
     if (open) {
       $('details-scroll').scrollTop = 0;
-      $('chart-scroll').scrollLeft = 0;
+      $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
       $('details-name').focus({ preventScroll: true });
     } else {
       $('bar').focus({ preventScroll: true });
@@ -246,13 +265,15 @@ export function setupDetails(stepPlace) {
     });
   }
 
-  // The lists change place too, but the graph keeps its own sideways scrolling.
-  let onChart = false;
-  $('details-scroll').addEventListener('pointerdown', event => { onChart = $('chart').contains(event.target); });
+  // The rest changes place too, except the graph and the hours, which scroll sideways themselves.
+  let scrollsItself = false;
+  $('details-scroll').addEventListener('pointerdown', event => {
+    scrollsItself = [$('chart'), $('hours')].some(part => part.contains(event.target));
+  });
   onDrag($('details-scroll'), {
     scrolls: true,
     move(dy, dx) {
-      if (onChart || !isSideways(dx, dy)) return;
+      if (scrollsItself || !isSideways(dx, dy)) return;
       stepPlace(dx < 0 ? 1 : -1);
       return true;
     },
