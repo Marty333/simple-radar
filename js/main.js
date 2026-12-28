@@ -25,7 +25,10 @@ function start(place) {
       if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
       $('radar-status').hidden = !text;
     },
-    onPlaying: playing => { $('play').textContent = playing ? 'Pause' : 'Play'; },
+    onPlaying: playing => {
+      $('play').textContent = playing ? 'Pause' : 'Play';
+      $('play').classList.toggle('paused', !playing);
+    },
   });
 
   $('play').addEventListener('click', radar.toggle);

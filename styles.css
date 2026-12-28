@@ -5,19 +5,23 @@
   color-scheme: light;
   --bg: #fff;
   --text: #111;
-  --line: #111;
-  --button: #0b4a8f;
-  --button-active: #062f5c;
-  --button-text: #fff;
+  --line: #74818f;
+  --bar: #f3f5f7;
+  --button: #fff;
+  --button-active: #dbe5ee;
+  --button-text: #1c3a56;
+  --shadow: 0 1px 2px #1c3a5626, 0 3px 10px #1c3a5626;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #15191e;
   --text: #f2f2f2;
-  --line: #8a949e;
-  --button: #9ccbff;
-  --button-active: #6ba9ea;
-  --button-text: #0a1a2b;
+  --line: #7d8a97;
+  --bar: #15191e;
+  --button: #28303a;
+  --button-active: #3b4754;
+  --button-text: #e6eef6;
+  --shadow: 0 2px 10px #0009;
 }
 
 /* Invert the map's lightness but keep its hues; the radar layers are untouched */
@@ -55,8 +59,10 @@ body {
 
 .leaflet-tooltip.place {
   padding: 0.1rem 0.5rem;
-  border: 2px solid var(--line);
+  border: 0;
+  border-radius: 0.5rem;
   background: var(--bg);
+  box-shadow: var(--shadow);
   color: var(--text);
   font-weight: 700;
 }
@@ -70,7 +76,7 @@ body {
   max-width: 90%;
   margin: 0;
   padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 1.5rem;
   background: var(--text);
   color: var(--bg);
   text-align: center;
@@ -82,19 +88,19 @@ body {
   bottom: 2.5rem;
   margin: 0;
   padding: 0.4rem 0.7rem;
-  border-radius: 0.5rem;
+  border-radius: 1rem;
   background: var(--bg);
-  box-shadow: 0 1px 4px #0006;
+  box-shadow: var(--shadow);
   list-style: none;
   pointer-events: none;
 }
 #legend li { display: flex; align-items: center; gap: 0.5rem; }
-.swatch { width: 1.5rem; height: 1rem; border: 1px solid #111; }
+.swatch { width: 1.5rem; height: 0.9rem; border-radius: 0.3rem; }
 .light { background: linear-gradient(90deg, #60b4d4, #43d67e, #0b840e); }
 .moderate { background: linear-gradient(90deg, #ffe200, #ffac00); }
 .heavy { background: linear-gradient(90deg, #f80000, #aa0000); }
 
-#theme { position: absolute; right: 0.5rem; bottom: 2.5rem; box-shadow: 0 1px 4px #0006; }
+#theme { position: absolute; right: 0.5rem; bottom: 2.5rem; box-shadow: var(--shadow); }
 
 #controls {
   display: flex;
@@ -104,21 +110,46 @@ body {
   gap: 0.75rem;
   padding: 0.75rem;
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  border-top: 2px solid var(--line);
+  z-index: 1;
+  background: var(--bar);
+  box-shadow: 0 -2px 12px #0003;
 }
 #age { flex: 1; min-width: 6.5rem; text-align: center; font-weight: 600; }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   min-height: 60px;
   min-width: 6.5rem;
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: 0.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.1rem;
   background: var(--button);
   color: var(--button-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+
+#controls button { min-width: 7.7rem; }
+
+/* Icons are decoration beside the text label, drawn in the label's color */
+button::before {
+  content: "";
+  width: 1.3rem;
+  height: 1.3rem;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+#play { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='4' width='5' height='16' rx='1.5'/%3E%3Crect x='14' y='4' width='5' height='16' rx='1.5'/%3E%3C/svg%3E"); }
+#play.paused { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z'/%3E%3C/svg%3E"); }
+#home { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 12h3v8a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-8h3z'/%3E%3C/svg%3E"); }
+#theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.5A8.5 8.5 0 0 1 9.5 3.500a9 9 0 1 0 11 11z'/%3E%3C/svg%3E"); }
+[data-theme="dark"] #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4'/%3E%3C/svg%3E"); }
+
 /* Very large text: age on its own line, smaller legend */
 @container (max-width: 17em) {
   #age { order: -1; flex-basis: 100%; }
@@ -127,7 +158,8 @@ button {
   #theme { top: 0.5rem; bottom: auto; font-size: 0.8rem; }
   #radar-status { top: 5rem; }
   #controls button { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem; }
+  #controls button::before { display: none; }
 }
 
 button:active { background: var(--button-active); }
-button:focus-visible { outline: 4px solid #ffac00; outline-offset: 2px; }
+button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2px; }
