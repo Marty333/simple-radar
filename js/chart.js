@@ -4,6 +4,9 @@ const NS = 'http://www.w3.org/2000/svg';
 const PLOT_HEIGHT = 170;
 const LINE_SHARE = 0.62; // the temperature line uses the top of the plot
 const FELL_HEIGHT = 16;
+const FREEZING = 32;
+const NEAR_FREEZING = 8;
+const FLAKE = 'M0-6V6M-5.200-3L5.200 3M-5.200 3L5.200-3';
 const RAIN_SHARE = 0.6; // and a 100% chance of rain would fill this much from the bottom
 
 function shape(tag, attributes, text) {
@@ -44,9 +47,44 @@ export function daySpans(hours, timeZone, now) {
   return spans;
 }
 
-export function rainLabel(hours) {
-  const wintry = ['Snow', 'Ice'].includes(precipitationKind(hours.map(h => h.text).filter(t => !/thunder/i.test(t))));
-  return wintry ? 'Chance of rain or snow' : 'Chance of rain';
+const WINTRY = ['Snow', 'Ice'];
+
+/** 'Snow' or 'Ice' if the hour's forecast mentions it, else null. */
+export function wintryKind({ text }) {
+  const kind = precipitationKind([text]);
+  return WINTRY.includes(kind) ? kind : null;
+}
+
+/** Runs of neighboring hours that are all wintry or all not: [{ from, to, wintry }], `to` excluded. */
+export function wintrySpans(hours) {
+  const spans = [];
+  hours.forEach((hour, i) => {
+    const wintry = wintryKind(hour) !== null;
+    if (spans.at(-1)?.wintry === wintry) spans.at(-1).to = i + 1;
+    else spans.push({ from: i, to: i + 1, wintry });
+  });
+  return spans;
+}
+
+/** Lowest and highest temperature to draw, taking in the freezing point if it is near. */
+export function temperatureRange(temperatures) {
+  let low = Math.min(...temperatures);
+  let high = Math.max(...temperatures);
+  if (low > FREEZING && low - FREEZING <= NEAR_FREEZING) low = FREEZING;
+  if (high < FREEZING && FREEZING - high <= NEAR_FREEZING) high = FREEZING;
+  // At least a 10 degree range, so a steady week doesn't look dramatic
+  const pad = Math.max(0, 10 - (high - low)) / 2;
+  return [low - pad, high + pad];
+}
+
+/** What the chart shows beyond temperature and rain, for its key. */
+export function chartExtras(past, hours) {
+  const [low, high] = temperatureRange([...past, ...hours].map(h => h.temperature));
+  const kinds = hours.map(wintryKind);
+  return {
+    freezing: low <= FREEZING && high >= FREEZING,
+    wintry: kinds.includes('Ice') ? 'Chance of snow or ice' : kinds.includes('Snow') ? 'Chance of snow' : '',
+  };
 }
 
 /** A smooth path through evenly spaced points that never overshoots them. */
@@ -84,19 +122,17 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
   const height = bottom + line * 1.3;
 
   const temperatures = all.map(h => h.temperature);
-  const high = Math.max(...temperatures);
-  const low = Math.min(...temperatures);
-  // At least a 10 degree range, so a steady week doesn't look dramatic
-  const pad = Math.max(0, 10 - (high - low)) / 2;
-  const temperatureY = t => lineBottom - (t - low + pad) / (high - low + 2 * pad) * (lineBottom - top);
+  const [low, high] = temperatureRange(temperatures);
+  const temperatureY = t => lineBottom - (t - low) / (high - low) * (lineBottom - top);
+  const extras = chartExtras(past, hours);
   const chances = hours.map(h => h.chance ?? 0);
   const chanceY = chance => bottom - chance / 100 * PLOT_HEIGHT * RAIN_SHARE;
   const spans = daySpans(all, timeZone, now);
 
   const svg = shape('svg', {
     width, height, viewBox: `0 0 ${width} ${height}`, 'font-size': fontSize, role: 'img',
-    'aria-label': `Past ${past.length} hours and next ${Math.round(hours.length / 24)} days: temperatures from ${low} to ${high} degrees, `
-      + `highest ${rainLabel(hours).toLowerCase()} ${Math.max(...chances)} percent. Details are listed below.`,
+    'aria-label': `Past ${past.length} hours and next ${Math.round(hours.length / 24)} days: temperatures from ${Math.min(...temperatures)} to ${Math.max(...temperatures)} degrees, `
+      + `highest chance of rain${extras.wintry ? ' or snow' : ''} ${Math.max(...chances)} percent. Details are listed below.`,
   });
   const add = (...args) => svg.append(shape(...args));
   // Places a centered label unless it would cover an earlier one
@@ -135,18 +171,43 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     label(at, labelY, text, 'tick'); // skipped where "Now" is in the way
   });
 
+  // Snow and ice get their own color, switching sharply at the hour
+  const wintrySpan = wintrySpans(hours);
+  const colors = shape('linearGradient', { id: 'chance-colors', gradientUnits: 'userSpaceOnUse', x1: presentX, x2: width, y1: 0, y2: 0 });
+  for (const { from, to, wintry } of wintrySpan) {
+    for (const edge of [from, to]) colors.append(shape('stop', { offset: edge / hours.length, class: wintry ? 'snow-color' : 'rain-color' }));
+  }
+  svg.append(colors);
+
   // Chance of rain, always on a 0-100 scale
   const surface = chances.map((chance, i) => `L${x(past.length + i)},${chanceY(chance)}`).join('');
   add('path', { class: 'rain-area', d: `M${presentX},${bottom}L${presentX},${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}V${bottom}Z` });
   add('path', { class: 'rain-edge', d: `M${presentX},${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}` });
   add('line', { x1: 0, x2: width, y1: bottom, y2: bottom, class: 'baseline' });
 
+  // Snowflakes too, so the difference doesn't rest on color alone
+  const flakeGap = fontSize * 1.5;
+  for (const { from, to, wintry } of wintrySpan) {
+    if (!wintry) continue;
+    const spanWidth = (to - from) * hourWidth;
+    const count = Math.max(1, Math.floor(spanWidth / flakeGap));
+    for (let k = 0; k < count; k++) {
+      const at = presentX + from * hourWidth + (k + 0.5) * spanWidth / count;
+      add('path', { d: FLAKE, transform: `translate(${at} ${bottom - 10})`, class: 'flake' });
+    }
+  }
+
   // Hours in which rain was measured
   past.forEach((hour, i) => {
-    if (hour.fell) add('rect', { x: i * hourWidth, y: bottom - FELL_HEIGHT, width: hourWidth + 0.5, height: FELL_HEIGHT, class: 'rain-fell' });
+    if (hour.fell) add('rect', { x: i * hourWidth, y: bottom - FELL_HEIGHT, width: hourWidth + 0.5, height: FELL_HEIGHT, class: WINTRY.includes(hour.fell) ? 'rain-fell snow-fell' : 'rain-fell' });
   });
 
   add('line', { x1: nowX, x2: nowX, y1: 0, y2: bottom, class: 'now-line' });
+
+  if (extras.freezing) {
+    const y = temperatureY(FREEZING);
+    add('line', { x1: 0, x2: width, y1: y, y2: y, class: 'freezing' });
+  }
 
   // Temperature
   add('path', { d: smoothPath(temperatures.map((t, i) => [x(i), temperatureY(t)])), class: 'temperature-line' });
@@ -168,8 +229,9 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
   for (const i of peaks(chances, 8)) {
     if (chances[i] < 10) continue;
     const y = chanceY(chances[i]);
-    const at = Math.max(x(past.length + i), nowX + halfWidth(`${chances[i]}%`) + 4); // clear of the Now line
-    if (!label(at, y - fontSize * 0.35, `${chances[i]}%`)) label(at, Math.min(bottom - 4, y + line * 1.2), `${chances[i]}%`);
+    const text = [`${chances[i]}%`, wintryKind(hours[i])?.toLowerCase()].filter(Boolean).join(' ');
+    const at = Math.max(x(past.length + i), nowX + halfWidth(text) + 4); // clear of the Now line
+    if (!label(at, y - fontSize * 0.35, text)) label(at, Math.min(bottom - 4, y + line * 1.2), text);
   }
 
   // Day names are HTML so that they can stick to the left edge while scrolling

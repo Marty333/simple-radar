@@ -102,8 +102,8 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   const label = document.createElement('span');
   label.textContent = place.name;
-  const marker = L.circleMarker(home, { radius: 9, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
-    .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 8], className: 'place' })
+  const marker = L.circleMarker(home, { radius: 5, color: '#111', weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false })
+    .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 7], className: 'place' })
     .addTo(map);
 
   const frames = new Map(); // time -> { layer, ready, loaded, failed }; loaded stays true once it has ever been ready

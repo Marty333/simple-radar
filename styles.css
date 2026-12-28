@@ -16,6 +16,9 @@
   --cloud: #8d9aa8;
   --temperature-line: #c2410c;
   --chance-bar: #2b8be6;
+  --snow-bar: #9a6fe0;
+  --flake: #4b2494;
+  --freezing: #1583a8;
   --shadow: 0 1px 2px #1c3a5626, 0 3px 10px #1c3a5626;
 }
 :root[data-theme="dark"] {
@@ -33,6 +36,9 @@
   --cloud: #aab6c2;
   --temperature-line: #d9702b;
   --chance-bar: #3f8fe0;
+  --snow-bar: #a987f0;
+  --flake: #fff;
+  --freezing: #5cc4e4;
   --shadow: 0 2px 10px #0009;
 }
 
@@ -72,14 +78,19 @@ body {
 .leaflet-container .leaflet-control-attribution { font-size: 0.75rem; }
 
 .leaflet-tooltip.place {
-  padding: 0.1rem 0.5rem;
+  padding: 0;
   border: 0;
-  border-radius: 0.5rem;
-  background: var(--bg);
-  box-shadow: var(--shadow);
+  background: none;
+  box-shadow: none;
   color: var(--text);
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.1;
+  /* an outline like the map's own names, instead of a box that hides the map */
+  paint-order: stroke;
+  -webkit-text-stroke: 4px var(--bg);
 }
+.leaflet-tooltip.place::before { display: none; }
 
 #radar-status {
   position: absolute;
@@ -345,7 +356,9 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .key-fell::before { width: 1.2rem; height: 0.7rem; background: var(--chance-bar); }
 #chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
 .key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
-.key-bar::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
+.key-freezing::before { width: 1.4rem; height: 2px; background: var(--freezing); }
+.key-bar::before, .key-snow::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
+#chart-key .key-snow::before { background: var(--snow-bar); }
 
 /* Runs to the screen edges, so the cut-off graph shows there is more to the right */
 #chart-scroll {
@@ -365,6 +378,11 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #chart .value { font-weight: 700; font-size: 1.15em; }
 #chart .past { fill: var(--line); fill-opacity: 0.13; }
 #chart .rain-fell { fill: var(--chance-bar); }
+#chart .snow-fell { fill: var(--snow-bar); }
+#chart .freezing { stroke: var(--freezing); stroke-width: 1.5; }
+#chart .flake { fill: none; stroke: var(--flake); stroke-width: 1.6; stroke-linecap: round; }
+.rain-color { stop-color: var(--chance-bar); }
+.snow-color { stop-color: var(--snow-bar); }
 #chart .now-line { stroke: var(--text); stroke-width: 2.5; }
 #chart .now-label { font-weight: 700; }
 #chart .grid { stroke: var(--line); stroke-opacity: 0.25; }
@@ -373,8 +391,8 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #chart .baseline { stroke: var(--line); }
 #chart .temperature-line { fill: none; stroke: var(--temperature-line); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 #chart .temperature-dot { fill: var(--temperature-line); stroke: var(--bg); stroke-width: 2; }
-#chart .rain-edge { fill: none; stroke: var(--chance-bar); stroke-width: 2; }
-#chart .rain-area { fill: var(--chance-bar); fill-opacity: 0.55; }
+#chart .rain-edge { fill: none; stroke: url(#chance-colors); stroke-width: 2; }
+#chart .rain-area { fill: url(#chance-colors); fill-opacity: 0.55; }
 
 #details-footer {
   touch-action: none; /* swiping up closes */

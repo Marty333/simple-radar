@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tickStep, peaks, daySpans, rainLabel, smoothPath } from '../js/chart.js';
+import { tickStep, peaks, daySpans, smoothPath, temperatureRange, wintrySpans, chartExtras } from '../js/chart.js';
 
 const HOUR = 3_600_000;
 const hoursFrom = (iso, count) => Array.from({ length: count }, (_, i) => ({ start: Date.parse(iso) + i * HOUR }));
@@ -30,9 +30,20 @@ test('days stay lined up when the clocks change', () => {
   const start = '2026-11-01T00:00:00-04:00'; // 25-hour day
   assert.deepEqual(daySpans(hoursFrom(start, 30), 'America/New_York', Date.parse(start)).map(d => d.count), [25, 5]);
 });
-test('label mentions snow only when it is forecast', () => {
-  assert.equal(rainLabel([{ text: 'Rain' }, { text: 'Sunny' }]), 'Chance of rain');
-  assert.equal(rainLabel([{ text: 'Thunderstorms' }, { text: 'Light Snow' }]), 'Chance of rain or snow');
+test('snow and ice are told apart from rain, hour by hour', () => {
+  const hours = ['Rain', 'Light Snow', 'Rain And Snow', 'Sunny'].map(text => ({ text, temperature: 40 }));
+  assert.deepEqual(wintrySpans(hours), [{ from: 0, to: 1, wintry: false }, { from: 1, to: 3, wintry: true }, { from: 3, to: 4, wintry: false }]);
+  assert.equal(chartExtras([], hours).wintry, 'Chance of snow');
+  assert.equal(chartExtras([], [...hours, { text: 'Freezing Rain', temperature: 31 }]).wintry, 'Chance of snow or ice');
+  assert.equal(chartExtras([], [{ text: 'Rain', temperature: 40 }]).wintry, '');
+});
+test('the freezing line appears only when temperatures come near it', () => {
+  assert.deepEqual(temperatureRange([38, 60]), [32, 60]);
+  assert.deepEqual(temperatureRange([41, 60]), [41, 60]);
+  assert.deepEqual(temperatureRange([10, 26]), [10, 32]);
+  assert.deepEqual(temperatureRange([50, 52]), [46, 56]);
+  assert.equal(chartExtras([{ temperature: 30 }], [{ text: '', temperature: 50 }]).freezing, true);
+  assert.equal(chartExtras([], [{ text: '', temperature: 70 }]).freezing, false);
 });
 test('smooth line passes through every point and is flat at turning points', () => {
   assert.equal(smoothPath([[0, 0], [3, 6], [6, 0]]), 'M0,0C1,0 2,6 3,6C4,6 5,0 6,0');

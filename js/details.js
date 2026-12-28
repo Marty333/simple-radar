@@ -1,4 +1,4 @@
-import { weekChart, rainLabel } from './chart.js';
+import { weekChart, chartExtras } from './chart.js';
 import { weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
@@ -80,7 +80,10 @@ function renderChart(data, now) {
     const hourWidth = Math.max(scroller.clientWidth / HOURS_IN_VIEW, fontSize * 0.35);
     scroller.replaceChildren(...weekChart(past, hours, data.timeZone, now, hourWidth, fontSize));
     scroller.scrollLeft = position;
-    box.querySelector('.key-bar').textContent = rainLabel(hours);
+    const { freezing, wintry } = chartExtras(past, hours);
+    box.querySelector('.key-freezing').hidden = !freezing;
+    box.querySelector('.key-snow').hidden = !wintry;
+    box.querySelector('.key-snow').textContent = wintry;
     const fell = past.map(h => h.fell).filter(Boolean);
     const key = box.querySelector('.key-fell');
     key.hidden = !fell.length;

@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=9368e6648d">
-  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=9368e6648d","./js/chart.js":"./js/chart.js?v=9368e6648d","./js/config.js":"./js/config.js?v=9368e6648d","./js/details.js":"./js/details.js?v=9368e6648d","./js/icons.js":"./js/icons.js?v=9368e6648d","./js/local.js":"./js/local.js?v=9368e6648d","./js/main.js":"./js/main.js?v=9368e6648d","./js/net.js":"./js/net.js?v=9368e6648d","./js/nws.js":"./js/nws.js?v=9368e6648d","./js/places.js":"./js/places.js?v=9368e6648d","./js/radar.js":"./js/radar.js?v=9368e6648d","./js/summary.js":"./js/summary.js?v=9368e6648d","./js/theme.js":"./js/theme.js?v=9368e6648d"}}</script>
-  <script src="js/theme.js?v=9368e6648d"></script>
+  <link rel="stylesheet" href="styles.css?v=911e21d5a6">
+  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=911e21d5a6","./js/chart.js":"./js/chart.js?v=911e21d5a6","./js/config.js":"./js/config.js?v=911e21d5a6","./js/details.js":"./js/details.js?v=911e21d5a6","./js/icons.js":"./js/icons.js?v=911e21d5a6","./js/local.js":"./js/local.js?v=911e21d5a6","./js/main.js":"./js/main.js?v=911e21d5a6","./js/net.js":"./js/net.js?v=911e21d5a6","./js/nws.js":"./js/nws.js?v=911e21d5a6","./js/places.js":"./js/places.js?v=911e21d5a6","./js/radar.js":"./js/radar.js?v=911e21d5a6","./js/summary.js":"./js/summary.js?v=911e21d5a6","./js/theme.js":"./js/theme.js?v=911e21d5a6"}}</script>
+  <script src="js/theme.js?v=911e21d5a6"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=9368e6648d"></script>
+  <script type="module" src="js/main.js?v=911e21d5a6"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -70,7 +70,9 @@
       <div id="chart" hidden>
         <p id="chart-key">
           <span class="key-line">Temperature</span>
-          <span class="key-bar"></span>
+          <span class="key-freezing" hidden>Freezing (32°)</span>
+          <span class="key-bar">Chance of rain</span>
+          <span class="key-snow" hidden></span>
           <span class="key-fell" hidden></span>
         </p>
         <div id="chart-scroll" tabindex="0" role="group" aria-label="Forecast graph, scrolls sideways"></div>
