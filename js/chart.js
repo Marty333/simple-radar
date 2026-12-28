@@ -1,6 +1,9 @@
 import { clock, precipitationKind } from './summary.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+const PLOT_HEIGHT = 170;
+const LINE_SHARE = 0.62; // the temperature line uses the top of the plot
+const RAIN_SHARE = 0.6; // and a 100% chance of rain would fill this much from the bottom
 
 function shape(tag, attributes, text) {
   const node = document.createElementNS(NS, tag);
@@ -14,83 +17,146 @@ export function tickStep(hourWidth, labelWidth) {
   return [3, 6, 12].find(step => step * hourWidth >= labelWidth) ?? 24;
 }
 
-/** Temperature line above, chance-of-rain bars below, sharing one time axis. */
-export function hourChart(hours, timeZone, now, width, fontSize) {
-  const hourWidth = width / hours.length;
-  const line = fontSize * 1.3;
-  const plot = 80;
-  const x = i => (i + 0.5) * hourWidth;
-  const clampX = (i, text) => {
-    const half = text.length * fontSize * 0.37;
-    return Math.min(width - half, Math.max(half, x(i)));
-  };
+/** Indexes of values that are the highest within `reach` places either side; the first of equals. */
+export function peaks(values, reach) {
+  return values.flatMap((value, i) => {
+    const before = values.slice(Math.max(0, i - reach), i);
+    const after = values.slice(i + 1, i + 1 + reach);
+    return before.every(v => v < value) && after.every(v => v <= value) ? [i] : [];
+  });
+}
 
-  const temperatureTop = line * 2.5;
-  const temperatureBottom = temperatureTop + plot;
-  const chanceTitle = temperatureBottom + line * 2.4;
-  const chanceTop = chanceTitle + line * 0.7;
-  const chanceBottom = chanceTop + plot;
-  const height = chanceBottom + line * 1.2;
+/** Splits hours into days in the location's time zone: [{ name, count }]. */
+export function daySpans(hours, timeZone, now) {
+  const name = time => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(time);
+  const spans = [];
+  let previous = null;
+  for (const hour of hours) {
+    const day = name(Math.max(hour.start, now));
+    if (day === previous) spans.at(-1).count++;
+    else spans.push({ name: ['Today', 'Tomorrow'][spans.length] ?? day, count: 1 });
+    previous = day;
+  }
+  return spans;
+}
+
+export function rainLabel(hours) {
+  const wintry = ['Snow', 'Ice'].includes(precipitationKind(hours.map(h => h.text).filter(t => !/thunder/i.test(t))));
+  return wintry ? 'Chance of rain or snow' : 'Chance of rain';
+}
+
+/** A smooth path through evenly spaced points that never overshoots them. */
+export function smoothPath(points) {
+  const step = points[1][0] - points[0][0];
+  const rise = points.slice(1).map((p, i) => p[1] - points[i][1]);
+  const slope = points.map((_, i) => {
+    const a = rise[i - 1] ?? 0;
+    const b = rise[i] ?? 0;
+    return a * b > 0 ? 2 * a * b / (a + b) : 0; // flat at every turning point
+  });
+  return points.slice(1).reduce((path, [x, y], i) => {
+    const [x0, y0] = points[i];
+    return `${path}C${x0 + step / 3},${y0 + slope[i] / 3} ${x - step / 3},${y - slope[i + 1] / 3} ${x},${y}`;
+  }, `M${points[0]}`);
+}
+
+/**
+ * One chart on one time axis: the temperature line over a filled chance-of-rain area.
+ * There are no value scales to read; the turning points are labeled instead.
+ */
+export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
+  const width = hours.length * hourWidth;
+  const line = fontSize * 1.3;
+  const x = i => (i + 0.5) * hourWidth;
+  const halfWidth = text => text.length * fontSize * 0.37;
+
+  const top = line * 1.2;
+  const bottom = top + PLOT_HEIGHT;
+  const lineBottom = top + PLOT_HEIGHT * LINE_SHARE;
+  const height = bottom + line * 1.3;
 
   const temperatures = hours.map(h => h.temperature);
   const high = Math.max(...temperatures);
   const low = Math.min(...temperatures);
-  // At least a 10 degree range, so a steady day doesn't look dramatic
+  // At least a 10 degree range, so a steady week doesn't look dramatic
   const pad = Math.max(0, 10 - (high - low)) / 2;
-  const temperatureY = t => temperatureBottom - (t - low + pad) / (high - low + 2 * pad) * plot;
+  const temperatureY = t => lineBottom - (t - low + pad) / (high - low + 2 * pad) * (lineBottom - top);
   const chances = hours.map(h => h.chance ?? 0);
-  const peak = Math.max(...chances);
-  const kind = (precipitationKind(hours.map(h => h.text)) ?? 'Rain').toLowerCase();
+  const chanceY = chance => bottom - chance / 100 * PLOT_HEIGHT * RAIN_SHARE;
+  const spans = daySpans(hours, timeZone, now);
 
   const svg = shape('svg', {
     width, height, viewBox: `0 0 ${width} ${height}`, 'font-size': fontSize, role: 'img',
-    'aria-label': `Next ${hours.length} hours: high ${high} degrees, low ${low} degrees, `
-      + `highest chance of ${kind} ${peak} percent. Details are listed below.`,
+    'aria-label': `Next ${spans.length} days: temperatures from ${low} to ${high} degrees, `
+      + `highest ${rainLabel(hours).toLowerCase()} ${Math.max(...chances)} percent. Details are listed below.`,
   });
   const add = (...args) => svg.append(shape(...args));
-  const label = (i, y, text, className = 'value') =>
-    add('text', { x: clampX(i, text), y, 'text-anchor': 'middle', class: className }, text);
+  // Places a centered label unless it would cover an earlier one
+  const placed = [];
+  const label = (i, y, text, className = 'value') => {
+    const half = halfWidth(text);
+    const center = Math.min(width - half, Math.max(half, x(i)));
+    if (placed.some(p => Math.abs(p.center - center) < p.half + half && Math.abs(p.y - y) < fontSize)) return false;
+    placed.push({ center, half, y });
+    add('text', { x: center, y, 'text-anchor': 'middle', class: className }, text);
+    return true;
+  };
+
+  // Midnight lines, lined up with the day names above the chart
+  let start = 0;
+  for (const { count } of spans) {
+    if (start) add('line', { x1: start * hourWidth, x2: start * hourWidth, y1: 0, y2: bottom, class: 'midnight' });
+    start += count;
+  }
 
   // Time axis
   const hourOf = time => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(time));
   const step = tickStep(hourWidth, fontSize * 3.6);
-  const labelY = chanceBottom + line;
+  const labelY = bottom + line;
   add('text', { x: 0, y: labelY, class: 'tick' }, 'Now');
   hours.forEach((hour, i) => {
-    if (i === 0 || hourOf(hour.start) % step) return;
     const text = clock(hour.start, timeZone);
-    const half = text.length * fontSize * 0.3;
-    if (x(i) - half < fontSize * 2.4 || x(i) + half > width) return; // no room beside "Now" or the edge
+    if (i === 0 || hourOf(hour.start) % step) return;
+    if (x(i) - halfWidth(text) < fontSize * 2.4 || x(i) + halfWidth(text) > width) return;
     label(i, labelY, text, 'tick');
-    add('line', { x1: x(i), x2: x(i), y1: temperatureTop, y2: temperatureBottom, class: 'grid' });
-    add('line', { x1: x(i), x2: x(i), y1: chanceTop, y2: chanceBottom, class: 'grid' });
   });
 
+  // Chance of rain, always on a 0-100 scale
+  const surface = chances.map((chance, i) => `L${x(i)},${chanceY(chance)}`).join('');
+  add('path', { class: 'rain-area', d: `M0,${bottom}L0,${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}V${bottom}Z` });
+  add('path', { class: 'rain-edge', d: `M0,${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}` });
+  add('line', { x1: 0, x2: width, y1: bottom, y2: bottom, class: 'baseline' });
+
   // Temperature
-  add('text', { x: 0, y: fontSize, class: 'title' }, 'Temperature');
-  add('polyline', { points: temperatures.map((t, i) => `${x(i)},${temperatureY(t)}`).join(' '), class: 'temperature-line' });
+  add('path', { d: smoothPath(temperatures.map((t, i) => [x(i), temperatureY(t)])), class: 'temperature-line' });
   const mark = (i, below) => {
     const y = temperatureY(temperatures[i]);
     add('circle', { cx: x(i), cy: y, r: 5, class: 'temperature-dot' });
-    label(i, below ? y + line : y - fontSize * 0.55, `${temperatures[i]}°`);
+    label(i, below ? y + line : y - fontSize * 0.6, `${temperatures[i]}°`);
   };
-  mark(temperatures.indexOf(high), false);
-  if (low !== high) mark(temperatures.indexOf(low), true);
+  const highs = peaks(temperatures, 8);
+  highs.forEach(i => mark(i, false));
+  peaks(temperatures.map(t => -t), 8).forEach(i => { if (!highs.includes(i)) mark(i, true); });
 
-  // Chance of rain, always on a 0-100 scale
-  add('text', { x: 0, y: chanceTitle, class: 'title' }, `Chance of ${kind}`);
-  add('line', { x1: 0, x2: width, y1: chanceBottom, y2: chanceBottom, class: 'baseline' });
-  chances.forEach((chance, i) => {
-    if (!chance) return;
-    const barHeight = chance / 100 * plot;
-    const r = Math.min(4, barHeight, hourWidth / 2 - 1);
-    const left = i * hourWidth + 1;
-    const right = left + hourWidth - 2;
-    const top = chanceBottom - barHeight;
-    add('path', { class: 'chance-bar', d: `M${left},${chanceBottom}V${top + r}Q${left},${top} ${left + r},${top}`
-      + `H${right - r}Q${right},${top} ${right},${top + r}V${chanceBottom}Z` });
-  });
-  const peakAt = chances.indexOf(peak);
-  label(peakAt, chanceBottom - peak / 100 * plot - fontSize * 0.35, `${peak}%`);
-  return svg;
+  // Rain labels: on top of the area, or inside it if a temperature is in the way
+  for (const i of peaks(chances, 8)) {
+    if (chances[i] < 10) continue;
+    const y = chanceY(chances[i]);
+    if (!label(i, y - fontSize * 0.35, `${chances[i]}%`)) label(i, Math.min(bottom - 4, y + line * 1.2), `${chances[i]}%`);
+  }
+
+  // Day names are HTML so that they can stick to the left edge while scrolling
+  const days = document.createElement('div');
+  days.className = 'chart-days';
+  days.style.width = `${width}px`;
+  for (const { name, count } of spans) {
+    const day = document.createElement('div');
+    day.style.width = `${count * hourWidth}px`;
+    const text = document.createElement('span');
+    text.textContent = name;
+    // A sliver of a day has no room for its name
+    if (count * hourWidth >= name.length * fontSize * 0.65) day.append(text);
+    days.append(day);
+  }
+  return [days, svg];
 }

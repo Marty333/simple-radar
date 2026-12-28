@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=e769fa873c">
-  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=e769fa873c","./js/config.js":"./js/config.js?v=e769fa873c","./js/details.js":"./js/details.js?v=e769fa873c","./js/main.js":"./js/main.js?v=e769fa873c","./js/net.js":"./js/net.js?v=e769fa873c","./js/nws.js":"./js/nws.js?v=e769fa873c","./js/radar.js":"./js/radar.js?v=e769fa873c","./js/summary.js":"./js/summary.js?v=e769fa873c","./js/theme.js":"./js/theme.js?v=e769fa873c"}}</script>
-  <script src="js/theme.js?v=e769fa873c"></script>
+  <link rel="stylesheet" href="styles.css?v=3621947bee">
+  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=3621947bee","./js/config.js":"./js/config.js?v=3621947bee","./js/details.js":"./js/details.js?v=3621947bee","./js/main.js":"./js/main.js?v=3621947bee","./js/net.js":"./js/net.js?v=3621947bee","./js/nws.js":"./js/nws.js?v=3621947bee","./js/radar.js":"./js/radar.js?v=3621947bee","./js/summary.js":"./js/summary.js?v=3621947bee","./js/theme.js":"./js/theme.js?v=3621947bee"}}</script>
+  <script src="js/theme.js?v=3621947bee"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=e769fa873c"></script>
+  <script type="module" src="js/main.js?v=3621947bee"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -59,8 +59,14 @@
       </p>
     </header>
     <div id="details-scroll">
+      <div id="chart" hidden>
+        <p id="chart-key">
+          <span class="key-line">Temperature</span>
+          <span class="key-bar"></span>
+        </p>
+        <div id="chart-scroll" tabindex="0" role="group" aria-label="Forecast graph, scrolls sideways"></div>
+      </div>
       <h2>Next 24 hours</h2>
-      <div id="chart"></div>
       <ul id="hours" class="rows"></ul>
       <h2>Next 7 days</h2>
       <ul id="days" class="rows"></ul>

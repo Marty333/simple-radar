@@ -2,7 +2,7 @@
 [hidden] { display: none !important; }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light; /* "only" stops Chrome from darkening the page by itself */
   --bg: #fff;
   --text: #111;
   --line: #74818f;
@@ -12,7 +12,7 @@
   --button-text: #1c3a56;
   --chance: #0b5cad;
   --temperature-line: #c2410c;
-  --chance-bar: #0b6bcb;
+  --chance-bar: #2b8be6;
   --shadow: 0 1px 2px #1c3a5626, 0 3px 10px #1c3a5626;
 }
 :root[data-theme="dark"] {
@@ -282,16 +282,35 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .day-break { padding: 0.9rem 0 0.3rem; font-weight: 700; }
 .notice { padding: 0.75rem 0; }
 
-#chart { margin: 0.5rem 0 0.75rem; font-size: 1.125rem; }
+#chart { margin: 1rem 0 0; font-size: 1.125rem; }
+#chart-key { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0 0 0.5rem; }
+#chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
+.key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
+.key-bar::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
+
+/* Runs to the screen edges, so the cut-off graph shows there is more to the right */
+#chart-scroll {
+  margin: 0 -1rem;
+  padding-left: 1rem;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.chart-days { display: flex; }
+.chart-days div { flex: none; }
+.chart-days span { position: sticky; left: 0; padding: 0 0.4rem 0 0; font-weight: 700; }
+.chart-days div + div span { padding-left: 0.4rem; }
+
 #chart svg { display: block; }
 #chart text { fill: var(--text); }
-#chart .title { font-weight: 600; }
 #chart .value { font-weight: 700; font-size: 1.15em; }
-#chart .grid { stroke: var(--line); stroke-opacity: 0.35; }
+#chart .midnight { stroke: var(--line); stroke-opacity: 0.7; stroke-dasharray: 5 5; }
+#chart .value { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 #chart .baseline { stroke: var(--line); }
 #chart .temperature-line { fill: none; stroke: var(--temperature-line); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 #chart .temperature-dot { fill: var(--temperature-line); stroke: var(--bg); stroke-width: 2; }
-#chart .chance-bar { fill: var(--chance-bar); }
+#chart .rain-edge { fill: none; stroke: var(--chance-bar); stroke-width: 2; }
+#chart .rain-area { fill: var(--chance-bar); fill-opacity: 0.55; }
 
 #details-footer {
   touch-action: none; /* swiping up closes */

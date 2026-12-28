@@ -1,4 +1,4 @@
-import { hourChart } from './chart.js';
+import { weekChart, rainLabel } from './chart.js';
 import { currentConditions } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
 
@@ -60,15 +60,23 @@ function fill(list, items, tried) {
   list.replaceChildren(...items);
 }
 
+const HOURS_IN_VIEW = 54; // a bit over two days
 let drawChart = () => {};
 
 function renderChart(data, now) {
   const box = $('chart');
-  const hours = upcoming(data.hours ?? [], now).slice(0, 24);
+  const scroller = $('chart-scroll');
+  const hours = upcoming(data.hours ?? [], now);
   box.hidden = hours.length < 2;
   drawChart = () => {
-    const width = box.clientWidth;
-    if (width) box.replaceChildren(hourChart(hours, data.timeZone, now, width, parseFloat(getComputedStyle(box).fontSize)));
+    if (!scroller.clientWidth) return;
+    const position = scroller.scrollLeft;
+    const fontSize = parseFloat(getComputedStyle(box).fontSize);
+    // Very large text gets wider days, so the labels still fit
+    const hourWidth = Math.max(scroller.clientWidth / HOURS_IN_VIEW, fontSize * 0.35);
+    scroller.replaceChildren(...weekChart(hours, data.timeZone, now, hourWidth, fontSize));
+    scroller.scrollLeft = position;
+    box.querySelector('.key-bar').textContent = rainLabel(hours);
   };
   if (!box.hidden) drawChart();
 }
@@ -131,6 +139,7 @@ export function setupDetails() {
     $('app').inert = open;
     if (open) {
       $('details-scroll').scrollTop = 0;
+      $('chart-scroll').scrollLeft = 0;
       $('details-name').focus({ preventScroll: true });
     } else {
       $('bar').focus({ preventScroll: true });
