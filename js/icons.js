@@ -41,6 +41,15 @@ export function iconName(text, isDay) {
   return 'cloud';
 }
 
+/** Which sky to color the location bar with, for a picture chosen above. */
+export function skyName(icon, isDay) {
+  if (icon === 'storm') return 'storm';
+  if (!isDay) return icon.endsWith('moon') && !icon.startsWith('showers') ? 'clear-night' : 'cloudy-night';
+  if (icon === 'sun' || icon === 'snow') return icon;
+  if (icon === 'partly-sun') return 'partly';
+  return icon === 'cloud' || icon === 'mist' ? 'cloud' : 'rain';
+}
+
 function build([tag, attributes, ...children]) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attributes)) if (value !== '') node.setAttribute(name, value);

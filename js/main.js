@@ -127,10 +127,10 @@ function start(home) {
       arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
         : `Previous place, ${places.at(current - 1).name}`;
     }
-    // One dot per place, and a little house for home
+    // One dot per place; the first is home
     $('place-dots').replaceChildren(...places.length < 2 ? [] : places.map((_, i) => {
       const dot = document.createElement('i');
-      dot.className = [i ? '' : 'house', i === current ? 'here' : ''].join(' ').trim();
+      if (i === current) dot.className = 'here';
       return dot;
     }));
     $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;

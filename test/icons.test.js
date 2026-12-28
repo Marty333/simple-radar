@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { iconName } from '../js/icons.js';
+import { iconName, skyName } from '../js/icons.js';
 
 test('icons match the forecast text', () => {
   const cases = [
@@ -15,4 +15,28 @@ test('icons match the forecast text', () => {
 
 test('a dry gauge under a rainy forecast is not drawn as rain', () => {
   assert.equal(iconName('No rain right now', true), 'cloud');
+});
+
+test('the sky follows the weather and the time of day', () => {
+  const sky = (text, isDay) => skyName(iconName(text, isDay), isDay);
+  assert.deepEqual(['Sunny', 'Mostly Sunny', 'Cloudy', 'Patchy Fog', 'Chance Rain Showers', 'Freezing Rain', 'Snow'].map(t => sky(t, true)),
+    ['sun', 'partly', 'cloud', 'cloud', 'rain', 'rain', 'snow']);
+  assert.deepEqual(['Clear', 'Partly Cloudy', 'Cloudy', 'Chance Rain Showers', 'Snow', 'Thunderstorms'].map(t => sky(t, false)),
+    ['clear-night', 'clear-night', 'cloudy-night', 'cloudy-night', 'cloudy-night', 'storm']);
+});
+
+test('text on every sky has enough contrast', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const light = hex => {
+    const [r, g, b] = hex.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const skies = [...css.matchAll(/^(\[data-theme="dark"\] )?#top\[data-sky="([\w-]+)"\] \{ --sky: (.*);/gm)];
+  assert.equal(skies.length, 16);
+  for (const [, dark, name, colors] of skies) {
+    const text = dark || /storm|night/.test(name) ? '#ffffff' : '#111111';
+    for (const color of colors.match(/#\w{6}/g)) assert.ok(contrast(text, color) >= 4.5, `${dark ?? ''}${name} ${color} ${contrast(text, color).toFixed(1)}`);
+  }
 });

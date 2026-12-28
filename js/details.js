@@ -1,5 +1,5 @@
 import { weekChart, chartExtras } from './chart.js';
-import { drawIcon, iconName, weatherIcon } from './icons.js';
+import { drawIcon, iconName, skyName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from './summary.js';
 
@@ -144,7 +144,11 @@ export function render(data) {
     : failed ? 'Conditions unavailable' : 'Loading…';
   $('bar-temperature').textContent = $('details-temperature').textContent = temperature;
   $('bar-text').textContent = $('details-text').textContent = text;
-  const picture = ready && current.text ? iconName(current.text, current.isDay ?? isDaytime(now, data.timeZone)) : '';
+  const isDay = current?.isDay ?? isDaytime(now, data.timeZone);
+  const picture = ready && current.text ? iconName(current.text, isDay) : '';
+  // While a new place loads, the last sky stays, so the bar doesn't flash
+  if (picture) $('top').dataset.sky = skyName(picture, isDay);
+  else if (data.tried.conditions && data.tried.forecast) delete $('top').dataset.sky;
   if ($('bar-icon').dataset.name !== picture) {
     $('bar-icon').dataset.name = picture;
     $('bar-icon').replaceChildren(...picture ? [drawIcon(picture)] : []);

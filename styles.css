@@ -279,6 +279,30 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .alert-body p { margin: 0.6rem 0; overflow-wrap: anywhere; }
 .alert-body .alert-source { font-size: 1rem; }
 
+/* The location bar takes the color of the sky. Dark skies switch it to light text in either mode. */
+#top[data-sky] { background: linear-gradient(var(--sky)); --cloud: #fff; --line: #51606f; --button-active: #ffffff59; }
+#top[data-sky="sun"] { --sky: #a4d1f7, #d9edfc; --glow: #ffe6a8; }
+#top[data-sky="partly"] { --sky: #b0d2ee, #e2eef8; }
+#top[data-sky="cloud"] { --sky: #c0cad5, #e6ebf0; }
+#top[data-sky="rain"] { --sky: #a3bbd3, #d6e2ed; }
+#top[data-sky="snow"] { --sky: #c9dbee, #f3f8fd; }
+#top[data-sky="storm"] { --sky: #353b58, #555c80; }
+#top[data-sky="clear-night"] { --sky: #14234a, #304b80; }
+#top[data-sky="cloudy-night"] { --sky: #29344a, #46556f; }
+[data-theme="dark"] #top[data-sky="sun"] { --sky: #123a63, #1f5285; --glow: #6d5320; }
+[data-theme="dark"] #top[data-sky="partly"] { --sky: #1b3a58, #2d5070; }
+[data-theme="dark"] #top[data-sky="cloud"] { --sky: #2b333d, #3d4854; }
+[data-theme="dark"] #top[data-sky="rain"] { --sky: #1b2d42, #2e455d; }
+[data-theme="dark"] #top[data-sky="snow"] { --sky: #2e3d52, #46586f; }
+[data-theme="dark"] #top[data-sky="storm"] { --sky: #1f2136, #383c5c; }
+[data-theme="dark"] #top[data-sky="clear-night"] { --sky: #0b1430, #1a2a52; }
+[data-theme="dark"] #top[data-sky="cloudy-night"] { --sky: #151b26, #263140; }
+#top[data-sky="sun"] { background: radial-gradient(circle at 66% 38%, var(--glow), transparent 38%), linear-gradient(var(--sky)) !important; } /* sunshine behind the picture */
+[data-theme="dark"] #top[data-sky], #top[data-sky="storm"], #top[data-sky$="night"] {
+  --text: #fff; --button-text: #fff; --line: #c3cedb; --cloud: #dbe3ec; --moon: #f4e6b0; --button-active: #ffffff26;
+  color: var(--text);
+}
+
 /* Location bar */
 #top {
   z-index: 1;
@@ -306,14 +330,14 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 .next::before { transform: scaleX(-1); }
 .arrow:active { background: var(--button-active); }
 .arrow:focus-visible { outline-offset: -4px; }
-.arrow:not([hidden]) ~ #bar { min-height: 138px; padding-inline: 0; } /* the arrows leave less width */
+.arrow:not([hidden]) ~ #bar { min-height: 142px; padding-inline: 0; } /* the arrows leave less width */
 .arrow:not([hidden]) ~ #bar .temperature { font-size: 2.5rem; }
 
 #bar {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template: "dots dots dots" auto "icon place temperature" auto "summary summary summary" 1fr "handle handle handle" auto / auto 1fr auto;
+  grid-template: "dots dots" auto "place now" auto "summary summary" 1fr "handle handle" auto / 1fr auto;
   align-items: center;
   gap: 0 0.5rem;
   min-height: 124px; /* an easy target, and the same height for nearly every forecast */
@@ -330,13 +354,12 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #place-dots { grid-area: dots; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
 #place-dots:empty { display: none; }
 #place-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); opacity: 0.6; }
-#place-dots .house { width: 13px; height: 13px; border-radius: 0; clip-path: polygon(50% 0, 100% 48%, 86% 48%, 86% 100%, 14% 100%, 14% 48%, 0 48%); }
 #place-dots .here { background: var(--button-text); opacity: 1; transform: scale(1.35); }
-#bar-icon { grid-area: icon; display: flex; }
-#bar-icon .icon { width: 2.6rem; height: 2.6rem; }
-#bar-icon:empty { margin-right: -0.5rem; }
-#bar-place { grid-area: place; display: flex; flex-wrap: wrap; gap: 0 0.6rem; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
-#bar .temperature { grid-area: temperature; }
+#bar-now { grid-area: now; display: flex; align-items: center; gap: 0.5rem; }
+#bar-icon { display: flex; }
+#bar-icon .icon { width: 3rem; height: 3rem; }
+#bar-icon:empty { display: none; }
+#bar-place { grid-area: place; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
 /* The same handle marks both edges that slide: the bar's and the pane's */
 #bar::after, #details-footer::before {
   content: "";
@@ -349,7 +372,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #bar::after { grid-area: handle; justify-self: center; margin: 0.3rem 0 0.2rem; }
 #details-footer::before { margin: 0 auto 0.4rem; }
 #bar:active { background: var(--button-active); }
-#bar-name { font-weight: 700; }
+#bar-name { font-size: 1.35rem; font-weight: 700; }
 #bar-summary { grid-area: summary; font-weight: 600; text-wrap: balance; }
 .temperature { font-size: 2.75rem; font-weight: 700; line-height: 1; }
 
@@ -502,6 +525,10 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 @container (max-width: 17em) {
   #home { right: calc(0.5rem + 76px); bottom: calc(3.5rem + 80px); } /* beside, as the map is short */
   #bar { padding: 0.3rem 0.75rem 0; }
+  #bar-name { font-size: 1.15rem; }
+  #bar-now { gap: 0.25rem; }
+  #bar-icon .icon { width: 2.2rem; height: 2.2rem; }
+  .arrow:not([hidden]) ~ #bar .temperature { font-size: 2.2rem; }
   #bar-text { display: none; } /* still shown in Details */
   #theme { bottom: 3.5rem; }
   #places-button { bottom: calc(3.5rem + 80px); }
@@ -590,6 +617,6 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 }
 
 /* No room for the picture beside huge letters */
-@container (max-width: 12em) {
+@container (max-width: 13em) {
   #bar-icon { display: none; }
 }
