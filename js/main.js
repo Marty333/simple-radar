@@ -128,11 +128,13 @@ function start(home) {
         : `Previous place, ${places.at(current - 1).name}`;
     }
     // One dot per place; the first is home
-    $('place-dots').replaceChildren(...places.length < 2 ? [] : places.map((_, i) => {
-      const dot = document.createElement('i');
-      if (i === current) dot.className = 'here';
-      return dot;
-    }));
+    for (const row of document.querySelectorAll('.place-dots')) {
+      row.replaceChildren(...places.length < 2 ? [] : places.map((_, i) => {
+        const dot = document.createElement('i');
+        if (i === current) dot.className = 'here';
+        return dot;
+      }));
+    }
     $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);

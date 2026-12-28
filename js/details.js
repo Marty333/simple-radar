@@ -147,11 +147,14 @@ export function render(data) {
   const isDay = current?.isDay ?? isDaytime(now, data.timeZone);
   const picture = ready && current.text ? iconName(current.text, isDay) : '';
   // While a new place loads, the last sky stays, so the bar doesn't flash
-  if (picture) $('top').dataset.sky = skyName(picture, isDay);
-  else if (data.tried.conditions && data.tried.forecast) delete $('top').dataset.sky;
-  if ($('bar-icon').dataset.name !== picture) {
-    $('bar-icon').dataset.name = picture;
-    $('bar-icon').replaceChildren(...picture ? [drawIcon(picture)] : []);
+  for (const strip of document.querySelectorAll('.sky')) {
+    if (picture) strip.dataset.sky = skyName(picture, isDay);
+    else if (failed) delete strip.dataset.sky;
+  }
+  for (const icon of document.querySelectorAll('.now-icon')) {
+    if (icon.dataset.name === picture) continue;
+    icon.dataset.name = picture;
+    icon.replaceChildren(...picture ? [drawIcon(picture)] : []);
   }
   $('details-wind').textContent = ready ? current.wind : '';
   $('details-source').textContent = updatedText(data) || (ready ? current.source ?? '' : '');

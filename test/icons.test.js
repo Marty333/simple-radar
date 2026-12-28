@@ -33,7 +33,7 @@ test('text on every sky has enough contrast', async () => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const skies = [...css.matchAll(/^(\[data-theme="dark"\] )?#top\[data-sky="([\w-]+)"\] \{ --sky: (.*);/gm)];
+  const skies = [...css.matchAll(/^(\[data-theme="dark"\] )?\.sky\[data-sky="([\w-]+)"\] \{ --sky: (.*);/gm)];
   assert.equal(skies.length, 16);
   for (const [, dark, name, colors] of skies) {
     const text = dark || /storm|night/.test(name) ? '#ffffff' : '#111111';
