@@ -3,6 +3,7 @@ import { clock, precipitationKind } from './summary.js';
 const NS = 'http://www.w3.org/2000/svg';
 const PLOT_HEIGHT = 170;
 const LINE_SHARE = 0.62; // the temperature line uses the top of the plot
+const FELL_HEIGHT = 16;
 const RAIN_SHARE = 0.6; // and a 100% chance of rain would fill this much from the bottom
 
 function shape(tag, attributes, text) {
@@ -28,15 +29,18 @@ export function peaks(values, reach) {
 
 /** Splits hours into days in the location's time zone: [{ name, count }]. */
 export function daySpans(hours, timeZone, now) {
-  const name = time => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(time);
+  const weekday = time => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(time);
   const spans = [];
-  let previous = null;
-  for (const hour of hours) {
-    const day = name(Math.max(hour.start, now));
-    if (day === previous) spans.at(-1).count++;
-    else spans.push({ name: ['Today', 'Tomorrow'][spans.length] ?? day, count: 1 });
-    previous = day;
+  for (const { start } of hours) {
+    const day = weekday(start);
+    if (spans.at(-1)?.name === day) spans.at(-1).count++;
+    else spans.push({ name: day, count: 1 });
   }
+  const today = spans.findIndex(s => s.name === weekday(now));
+  ['Yesterday', 'Today', 'Tomorrow'].forEach((name, i) => {
+    const span = spans[today - 1 + i];
+    if (today >= 0 && span) span.name = name;
+  });
   return spans;
 }
 
@@ -63,9 +67,13 @@ export function smoothPath(points) {
 /**
  * One chart on one time axis: the temperature line over a filled chance-of-rain area.
  * There are no value scales to read; the turning points are labeled instead.
+ * `past` holds measured hours leading up to hours[0]: solid blocks show when rain fell.
  */
-export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
-  const width = hours.length * hourWidth;
+export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
+  const all = [...past, ...hours];
+  const width = all.length * hourWidth;
+  const presentX = past.length * hourWidth; // start of the current hour
+  const nowX = presentX + Math.min(1, Math.max(0, (now - hours[0].start) / 3_600_000)) * hourWidth;
   const line = fontSize * 1.3;
   const x = i => (i + 0.5) * hourWidth;
   const halfWidth = text => text.length * fontSize * 0.37;
@@ -75,7 +83,7 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
   const lineBottom = top + PLOT_HEIGHT * LINE_SHARE;
   const height = bottom + line * 1.3;
 
-  const temperatures = hours.map(h => h.temperature);
+  const temperatures = all.map(h => h.temperature);
   const high = Math.max(...temperatures);
   const low = Math.min(...temperatures);
   // At least a 10 degree range, so a steady week doesn't look dramatic
@@ -83,24 +91,26 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
   const temperatureY = t => lineBottom - (t - low + pad) / (high - low + 2 * pad) * (lineBottom - top);
   const chances = hours.map(h => h.chance ?? 0);
   const chanceY = chance => bottom - chance / 100 * PLOT_HEIGHT * RAIN_SHARE;
-  const spans = daySpans(hours, timeZone, now);
+  const spans = daySpans(all, timeZone, now);
 
   const svg = shape('svg', {
     width, height, viewBox: `0 0 ${width} ${height}`, 'font-size': fontSize, role: 'img',
-    'aria-label': `Next ${spans.length} days: temperatures from ${low} to ${high} degrees, `
+    'aria-label': `Past ${past.length} hours and next ${Math.round(hours.length / 24)} days: temperatures from ${low} to ${high} degrees, `
       + `highest ${rainLabel(hours).toLowerCase()} ${Math.max(...chances)} percent. Details are listed below.`,
   });
   const add = (...args) => svg.append(shape(...args));
   // Places a centered label unless it would cover an earlier one
   const placed = [];
-  const label = (i, y, text, className = 'value') => {
+  const label = (at, y, text, className = 'value') => {
     const half = halfWidth(text);
-    const center = Math.min(width - half, Math.max(half, x(i)));
+    const center = Math.min(width - half, Math.max(half, at));
     if (placed.some(p => Math.abs(p.center - center) < p.half + half && Math.abs(p.y - y) < fontSize)) return false;
     placed.push({ center, half, y });
     add('text', { x: center, y, 'text-anchor': 'middle', class: className }, text);
     return true;
   };
+
+  if (past.length) add('rect', { x: 0, y: 0, width: nowX, height: bottom, class: 'past' });
 
   // Midnight lines, lined up with the day names above the chart
   let start = 0;
@@ -113,30 +123,37 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
   const hourOf = time => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(time));
   const step = tickStep(hourWidth, fontSize * 3.6);
   const labelY = bottom + line;
-  add('text', { x: 0, y: labelY, class: 'tick' }, 'Now');
-  hours.forEach((hour, i) => {
+  label(nowX, labelY, 'Now', 'now-label');
+  all.forEach((hour, i) => {
     // 6 AM, noon and 6 PM; midnight has its own line
     if (i && [6, 12, 18].includes(hourOf(hour.start))) {
       add('line', { x1: i * hourWidth, x2: i * hourWidth, y1: top, y2: bottom, class: 'grid' });
     }
     const text = clock(hour.start, timeZone);
-    if (i === 0 || hourOf(hour.start) % step) return;
-    if (x(i) - halfWidth(text) < fontSize * 2.4 || x(i) + halfWidth(text) > width) return;
-    label(i, labelY, text, 'tick');
+    const at = i * hourWidth;
+    if (hourOf(hour.start) % step || at < halfWidth(text) || at + halfWidth(text) > width) return;
+    label(at, labelY, text, 'tick'); // skipped where "Now" is in the way
   });
 
   // Chance of rain, always on a 0-100 scale
-  const surface = chances.map((chance, i) => `L${x(i)},${chanceY(chance)}`).join('');
-  add('path', { class: 'rain-area', d: `M0,${bottom}L0,${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}V${bottom}Z` });
-  add('path', { class: 'rain-edge', d: `M0,${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}` });
+  const surface = chances.map((chance, i) => `L${x(past.length + i)},${chanceY(chance)}`).join('');
+  add('path', { class: 'rain-area', d: `M${presentX},${bottom}L${presentX},${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}V${bottom}Z` });
+  add('path', { class: 'rain-edge', d: `M${presentX},${chanceY(chances[0])}${surface}L${width},${chanceY(chances.at(-1))}` });
   add('line', { x1: 0, x2: width, y1: bottom, y2: bottom, class: 'baseline' });
+
+  // Hours in which rain was measured
+  past.forEach((hour, i) => {
+    if (hour.fell) add('rect', { x: i * hourWidth, y: bottom - FELL_HEIGHT, width: hourWidth + 0.5, height: FELL_HEIGHT, class: 'rain-fell' });
+  });
+
+  add('line', { x1: nowX, x2: nowX, y1: 0, y2: bottom, class: 'now-line' });
 
   // Temperature
   add('path', { d: smoothPath(temperatures.map((t, i) => [x(i), temperatureY(t)])), class: 'temperature-line' });
   const mark = (i, below) => {
     const y = temperatureY(temperatures[i]);
     add('circle', { cx: x(i), cy: y, r: 5, class: 'temperature-dot' });
-    label(i, below ? y + line : y - fontSize * 0.6, `${temperatures[i]}°`);
+    label(x(i), below ? y + line : y - fontSize * 0.6, `${temperatures[i]}°`);
   };
   const highs = peaks(temperatures, 8);
   const turns = [...new Set([...highs, ...peaks(temperatures.map(t => -t), 8)])].sort((a, b) => a - b);
@@ -151,7 +168,8 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
   for (const i of peaks(chances, 8)) {
     if (chances[i] < 10) continue;
     const y = chanceY(chances[i]);
-    if (!label(i, y - fontSize * 0.35, `${chances[i]}%`)) label(i, Math.min(bottom - 4, y + line * 1.2), `${chances[i]}%`);
+    const at = Math.max(x(past.length + i), nowX + halfWidth(`${chances[i]}%`) + 4); // clear of the Now line
+    if (!label(at, y - fontSize * 0.35, `${chances[i]}%`)) label(at, Math.min(bottom - 4, y + line * 1.2), `${chances[i]}%`);
   }
 
   // Day names are HTML so that they can stick to the left edge while scrolling

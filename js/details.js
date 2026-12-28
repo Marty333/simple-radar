@@ -1,6 +1,6 @@
 import { weekChart, rainLabel } from './chart.js';
 import { weatherIcon } from './icons.js';
-import { currentConditions } from './nws.js';
+import { currentConditions, pastHours } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
 
 const SWIPE_PX = 50;
@@ -71,15 +71,20 @@ function renderChart(data, now) {
   const scroller = $('chart-scroll');
   const hours = upcoming(data.hours ?? [], now);
   box.hidden = hours.length < 2;
+  const past = box.hidden ? [] : pastHours(data.readings, hours[0].start);
   drawChart = () => {
     if (!scroller.clientWidth) return;
     const position = scroller.scrollLeft;
     const fontSize = parseFloat(getComputedStyle(box).fontSize);
     // Very large text gets wider days, so the labels still fit
     const hourWidth = Math.max(scroller.clientWidth / HOURS_IN_VIEW, fontSize * 0.35);
-    scroller.replaceChildren(...weekChart(hours, data.timeZone, now, hourWidth, fontSize));
+    scroller.replaceChildren(...weekChart(past, hours, data.timeZone, now, hourWidth, fontSize));
     scroller.scrollLeft = position;
     box.querySelector('.key-bar').textContent = rainLabel(hours);
+    const fell = past.map(h => h.fell).filter(Boolean);
+    const key = box.querySelector('.key-fell');
+    key.hidden = !fell.length;
+    key.textContent = fell.some(kind => kind === 'Snow' || kind === 'Ice') ? 'Rain or snow fell' : 'Rain fell';
   };
   if (!box.hidden) drawChart();
 }

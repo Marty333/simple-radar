@@ -1,7 +1,9 @@
 import { getJson } from './net.js';
-import { upcoming } from './summary.js';
+import { upcoming, precipitationKind } from './summary.js';
 
 const OLD_AFTER = 2 * 60 * 60_000;
+const HOUR = 60 * 60_000;
+const PAST_HOURS = 12;
 const STATIONS_TO_TRY = 3;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -26,6 +28,50 @@ export function parseObservation(json, now) {
     text: p.textDescription || '',
     wind: windText(p.windSpeed?.value, p.windDirection?.value),
   };
+}
+
+/** Station readings as [{ time, temperature, rain, text }]; rain is mm in the hour before. */
+export function parseReadings(json) {
+  return json.features.map(({ properties: p }) => ({
+    time: Date.parse(p.timestamp),
+    temperature: Number.isFinite(p.temperature?.value) ? toFahrenheit(p.temperature.value) : null,
+    rain: p.precipitationLastHour?.value ?? 0,
+    text: p.textDescription || '',
+  }));
+}
+
+/**
+ * Up to 12 whole hours leading to `end`, oldest first: [{ start, temperature, fell }].
+ * `fell` is the kind of precipitation seen, or null. Gaps of one or two hours are bridged;
+ * anything before a longer gap is left out rather than guessed.
+ */
+export function pastHours(readings, end) {
+  const slots = [];
+  let gap = 0;
+  for (let back = 1; back <= PAST_HOURS; back++) {
+    const start = end - back * HOUR;
+    const within = time => time >= start && time < start + HOUR;
+    const middle = r => Math.abs(r.time - start - HOUR / 2);
+    const nearest = readings.filter(r => r.temperature !== null && within(r.time)).sort((a, b) => middle(a) - middle(b))[0];
+    const fell = precipitationKind(readings.filter(r => within(r.time)).map(r => r.text))
+      ?? (readings.some(r => r.rain > 0 && within(r.time - HOUR / 2)) ? 'Rain' : null);
+    if (!nearest && ++gap > 2) break;
+    if (nearest) gap = 0;
+    slots.unshift({ start, temperature: nearest?.temperature ?? null, fell });
+  }
+  while (slots.length && slots[0].temperature === null) slots.shift();
+  while (slots.length && slots.at(-1).temperature === null) {
+    // Nothing yet for the hour just ended: carry the last reading forward
+    const known = slots.findLast(s => s.temperature !== null);
+    for (const s of slots.slice(slots.indexOf(known) + 1)) s.temperature = known.temperature;
+  }
+  slots.forEach((slot, i) => {
+    if (slot.temperature !== null) return;
+    const next = slots.findIndex((s, k) => k > i && s.temperature !== null);
+    const before = slots[i - 1].temperature;
+    slot.temperature = Math.round(before + (slots[next].temperature - before) / (next - i + 1));
+  });
+  return slots;
 }
 
 export function parseHours(json) {
@@ -74,9 +120,10 @@ export async function nearestTown(lat, lon) {
 }
 
 export function createWeather(place, onChange) {
-  const data = { observation: null, hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false } };
+  const data = { observation: null, readings: [], hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false } };
   let pointRequest = null;
   let stations = null;
+  let history = { station: null, time: 0 };
 
   function point() {
     pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`)
@@ -101,11 +148,27 @@ export function createWeather(place, onChange) {
         const observation = parseObservation(json, Date.now());
         if (observation) {
           data.observation = observation;
+          await loadHistory(id, json);
           return;
         }
       } catch { /* the next station is a quicker answer than a retry */ }
     }
     if (!answered) throw new Error('No station answered');
+  }
+
+  /** The past hours' readings: all of them once an hour, and just the latest in between. */
+  async function loadHistory(id, latest) {
+    if (history.station === id && Date.now() - history.time < HOUR) {
+      data.readings.push(...parseReadings({ features: [latest] }));
+      return;
+    }
+    onChange(data); // don't keep the current conditions waiting
+    try {
+      const start = new Date(Date.now() - (PAST_HOURS + 1) * HOUR).toISOString().slice(0, 19) + 'Z';
+      data.readings = parseReadings(await getJson(
+        `https://api.weather.gov/stations/${encodeURIComponent(id)}/observations?start=${start}`, 1));
+      history = { station: id, time: Date.now() };
+    } catch { /* the graph simply starts at the present */ }
   }
 
   async function loadForecast() {

@@ -21,6 +21,11 @@ test('days split at midnight in the location, not in UTC', () => {
   assert.deepEqual(daySpans(hoursFrom(start, 30), 'America/New_York', Date.parse(start)),
     [{ name: 'Today', count: 3 }, { name: 'Tomorrow', count: 24 }, { name: 'Wednesday', count: 3 }]);
 });
+test('past hours before midnight are Yesterday', () => {
+  const start = '2026-12-28T22:00:00-05:00';
+  assert.deepEqual(daySpans(hoursFrom(start, 30), 'America/New_York', Date.parse('2026-12-29T03:00:00-05:00')),
+    [{ name: 'Yesterday', count: 2 }, { name: 'Today', count: 24 }, { name: 'Tomorrow', count: 4 }]);
+});
 test('days stay lined up when the clocks change', () => {
   const start = '2026-11-01T00:00:00-04:00'; // 25-hour day
   assert.deepEqual(daySpans(hoursFrom(start, 30), 'America/New_York', Date.parse(start)).map(d => d.count), [25, 5]);

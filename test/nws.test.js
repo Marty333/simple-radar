@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { windText, parseObservation, parseHours, parseDays, currentConditions } from '../js/nws.js';
+import { pastHours, parseReadings, windText, parseObservation, parseHours, parseDays, currentConditions } from '../js/nws.js';
 
 const now = Date.parse('2026-01-05T15:00:00Z');
 const observation = (temperature, minutesOld, extra = {}) => ({ properties: {
@@ -41,4 +41,28 @@ test('falls back to the hourly forecast, labeled', () => {
   assert.equal(currentConditions(seen, hours, now).text, 'x text');
   assert.equal(currentConditions(seen, hours, now).isForecast, false);
   assert.equal(currentConditions(null, null, now), null);
+});
+
+const HOUR = 3_600_000;
+const reading = (hoursAgo, temperature, extra = {}) => ({ time: now - hoursAgo * HOUR, temperature, rain: 0, text: '', ...extra });
+
+test('past hours use the reading nearest the middle of each hour', () => {
+  const past = pastHours([reading(1.9, 40), reading(1.5, 41), reading(0.5, 44)], now);
+  assert.deepEqual(past.map(h => [h.temperature, h.fell]), [[41, null], [44, null]]);
+  assert.equal(past[1].start, now - HOUR);
+});
+test('short gaps are bridged, long ones end the history', () => {
+  assert.deepEqual(pastHours([reading(4.5, 40), reading(1.5, 46), reading(0.5, 47)], now).map(h => h.temperature), [40, 42, 44, 46, 47]);
+  assert.deepEqual(pastHours([reading(5.5, 40), reading(1.5, 46), reading(0.5, 47)], now).map(h => h.temperature), [46, 47]);
+  assert.deepEqual(pastHours([reading(1.5, 46)], now).map(h => h.temperature), [46, 46]);
+  assert.deepEqual(pastHours([], now), []);
+});
+test('rain that fell comes from the weather text or the gauge', () => {
+  const past = pastHours([reading(2.5, 40, { text: 'Light Snow' }), reading(1.5, 40), reading(0.5, 40, { rain: 0.3 })], now);
+  assert.deepEqual(past.map(h => h.fell), ['Snow', null, 'Rain']);
+});
+test('never more than 12 past hours, and null temperatures are skipped', () => {
+  assert.equal(pastHours(Array.from({ length: 20 }, (_, i) => reading(i + 0.5, 40)), now).length, 12);
+  const [r] = parseReadings({ features: [observation(null, 5)] });
+  assert.deepEqual([r.temperature, r.rain], [null, 0]);
 });
