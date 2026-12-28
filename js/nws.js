@@ -134,7 +134,8 @@ export async function nearestTown(lat, lon) {
 }
 
 export function createWeather(place, onChange) {
-  const data = { observation: null, readings: [], rain: null, hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false } };
+  const data = { observation: null, readings: [], rain: null, hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false },
+    failed: { conditions: false, forecast: false }, updated: { conditions: null, forecast: null } };
   let pointRequest = null;
   let stations = null;
   let history = { station: null, time: 0 };
@@ -229,6 +230,8 @@ export function createWeather(place, onChange) {
     let ok = true;
     try { await load(); } catch { ok = false; }
     data.tried[name] = true;
+    data.failed[name] = !ok;
+    if (ok) data.updated[name] = Date.now();
     onChange(data);
     return ok;
   };

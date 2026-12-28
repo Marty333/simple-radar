@@ -1,5 +1,6 @@
+import { createAlerts, current as mostSevereFirst, expandTop, renderAlerts } from './alerts.js';
 import { loadPlace, loadFavorites, saveFavorites } from './config.js';
-import { onTap, render, setupDetails } from './details.js';
+import { oldDataText, onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
 import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
@@ -7,6 +8,8 @@ import { setupUpdates } from './update.js';
 
 const RADAR_MS = 5 * 60_000;
 const CONDITIONS_MS = 10 * 60_000;
+const ALERTS_MS = 2 * 60_000;
+const SETTLE_MS = 4000; // time to refresh after a return before calling anything old
 const FORECAST_MS = 30 * 60_000;
 const RETRY_MS = 30_000;
 const $ = id => document.getElementById(id);
@@ -42,6 +45,7 @@ function keepFresh(load, interval, isActive = () => true) {
   }
   const check = () => { if (Date.now() >= due) run(); };
   document.addEventListener('visibilitychange', check);
+  addEventListener('online', run);
   check();
   return check;
 }
@@ -53,20 +57,58 @@ function start(home) {
   const places = [home, ...loadFavorites()];
   let current = 0; // always opens at home
   const arrows = document.querySelectorAll('.arrow'); // on the location bar and on the forecast
-  const forecasts = new Map(); // place -> { weather, checks }, so going back is instant
+  const forecasts = new Map(); // place -> { weather, alerts, checks }, so going back is instant
+  let settled = false;
 
   function forecastFor(place) {
     if (!forecasts.has(place)) {
       const isActive = () => places[current] === place;
-      const weather = createWeather(place, data => { if (isActive()) render(data); });
-      const entry = { weather, checks: [] };
+      const weather = createWeather(place, data => {
+        if (isActive()) render(data);
+        showNotices();
+      });
+      const alerts = createAlerts(place, showNotices);
+      const entry = { weather, alerts, checks: [] };
       forecasts.set(place, entry);
       entry.checks.push(
+        keepFresh(alerts.refresh, ALERTS_MS, () => isActive() || place === home), // home's always count
         keepFresh(weather.refreshConditions, CONDITIONS_MS, isActive),
         keepFresh(weather.refreshForecast, FORECAST_MS, isActive),
       );
     }
     return forecasts.get(place);
+  }
+
+  /** Alerts for the place being viewed, and always for home; then anything that isn't working. */
+  function showNotices() {
+    const now = Date.now();
+    const viewed = places[current];
+    const watched = [...new Set([home, viewed])].filter(p => forecasts.has(p));
+    const states = watched.map(p => ({ place: p, ...forecasts.get(p).alerts.state(now) }));
+    const byId = new Map(); // one alert can cover both places
+    for (const { place, list } of states) {
+      for (const alert of list) {
+        if (!byId.has(alert.id)) byId.set(alert.id, { alert, place: viewed === home ? '' : place.name, timeZone: forecasts.get(place).weather.data.timeZone });
+      }
+    }
+    const order = mostSevereFirst([...byId.values()].map(i => i.alert), now);
+    renderAlerts(order.map(alert => byId.get(alert.id)), now);
+
+    const { data } = forecasts.get(viewed).weather;
+    const text = [
+      navigator.onLine ? '' : 'No internet connection',
+      navigator.onLine && states.some(s => s.unavailable) ? 'Alerts unavailable' : '',
+      settled || data.failed.forecast ? oldDataText(data, now) : '',
+    ].filter(Boolean).join('. ');
+    if ($('notice').textContent !== text) $('notice').textContent = text;
+    $('notice').hidden = !text;
+  }
+
+  let settling = 0;
+  function settle() {
+    clearTimeout(settling);
+    settled = false;
+    settling = setTimeout(() => { settled = true; showNotices(); }, SETTLE_MS);
   }
 
   function showPlace() {
@@ -81,6 +123,7 @@ function start(home) {
     $('chart-scroll').scrollLeft = $('hours').scrollLeft = 0;
     const { weather, checks } = forecastFor(place);
     render(weather.data);
+    showNotices();
     checks.forEach(check => check());
   }
 
@@ -112,7 +155,8 @@ function start(home) {
   new ResizeObserver(radar.resized).observe($('map'));
 
   for (const arrow of arrows) onTap(arrow, () => step(arrow.classList.contains('next') ? 1 : -1));
-  setupDetails(step);
+  const details = setupDetails(step);
+  onTap($('alert-banner'), () => { details.show(); expandTop(); });
   setupPlaces({
     places: () => places,
     current: () => current,
@@ -142,7 +186,13 @@ function start(home) {
     if (document.hidden) return;
     radar.resume();
     render(forecastFor(places[current]).weather.data);
+    settle();
+    showNotices();
   });
+  addEventListener('online', showNotices);
+  addEventListener('offline', showNotices);
+  setInterval(() => { if (!document.hidden) showNotices(); }, 60_000); // alerts end, data grows old
+  settle();
 
   keepFresh(radar.refresh, RADAR_MS);
 }

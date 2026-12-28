@@ -5,6 +5,7 @@ import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from '
 
 const SWIPE_PX = 50;
 const TAP_PX = 10;
+const OLD_AFTER = 2 * 60 * 60_000;
 const $ = id => document.getElementById(id);
 
 function element(tag, className, text) {
@@ -110,6 +111,20 @@ function renderChart(data, now) {
   drawChart();
 }
 
+/** "Updated 2:10 PM" once a refresh has failed and older data is still showing. */
+function updatedText({ failed, updated, timeZone }) {
+  const [name, label] = failed.conditions && updated.conditions ? ['conditions', 'Updated'] : ['forecast', 'Forecast updated'];
+  return failed[name] && updated[name] ? `${label} ${clock(updated[name], timeZone, true)}` : '';
+}
+
+/** "Old data: forecast from 2:10 PM" when it is over 2 hours old, else "". */
+export function oldDataText({ updated, timeZone }, now) {
+  if (!updated.forecast || now - updated.forecast <= OLD_AFTER) return '';
+  const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone });
+  const when = day.format(updated.forecast) === day.format(now) ? '' : ` ${day.format(updated.forecast)}`;
+  return `Old data: forecast from ${clock(updated.forecast, timeZone, true)}${when}`;
+}
+
 /** Fills in both the location bar and the details pane. */
 export function render(data) {
   const now = Date.now();
@@ -124,7 +139,7 @@ export function render(data) {
   $('bar-temperature').textContent = $('details-temperature').textContent = temperature;
   $('bar-text').textContent = $('details-text').textContent = text;
   $('details-wind').textContent = ready ? current.wind : '';
-  $('details-source').textContent = ready ? current.source ?? '' : '';
+  $('details-source').textContent = updatedText(data) || (ready ? current.source ?? '' : '');
 
   $('bar-summary').textContent = data.hours || data.tried.forecast
     ? summaryLine(data.hours, data.timeZone, now) : 'Loading forecast…';
@@ -229,21 +244,23 @@ export function setupDetails(stepPlace) {
   addEventListener('popstate', sync);
 
   // Swipes start only on the fixed strips, so they can't interfere with scrolling:
-  // down on the location bar opens, up on either end of the pane closes, and sideways changes place.
+  // down on the location bar or the alert above it opens, up on either end of the pane closes, and sideways changes place.
   const follow = dy => { pane.style.transform = dy < 0 ? `translateY(${dy}px)` : ''; };
-  onDrag($('bar'), {
-    move(dy, dx) {
-      if (isSideways(dx, dy)) {
-        stepped = true;
-        stepPlace(dx < 0 ? 1 : -1);
-        return true;
-      }
-      if (dy > SWIPE_PX) {
-        show();
-        return true;
-      }
-    },
-  });
+  for (const strip of [$('bar'), $('alert-banner')]) {
+    onDrag(strip, {
+      move(dy, dx) {
+        if (isSideways(dx, dy)) {
+          stepped = true;
+          stepPlace(dx < 0 ? 1 : -1);
+          return true;
+        }
+        if (dy > SWIPE_PX) {
+          show();
+          return true;
+        }
+      },
+    });
+  }
   for (const strip of [$('details-header'), $('details-footer')]) {
     onDrag(strip, {
       move(dy, dx) {
@@ -287,4 +304,5 @@ export function setupDetails(stepPlace) {
   }).observe($('details-scroll'));
 
   sync(); // a reload keeps the history entry, so reopen if it was open
+  return { show };
 }

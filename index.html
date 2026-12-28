@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=2acd0a8e39">
-  <script type="importmap">{"imports":{"./js/basemap.js":"./js/basemap.js?v=2acd0a8e39","./js/chart.js":"./js/chart.js?v=2acd0a8e39","./js/config.js":"./js/config.js?v=2acd0a8e39","./js/details.js":"./js/details.js?v=2acd0a8e39","./js/icons.js":"./js/icons.js?v=2acd0a8e39","./js/local.js":"./js/local.js?v=2acd0a8e39","./js/main.js":"./js/main.js?v=2acd0a8e39","./js/net.js":"./js/net.js?v=2acd0a8e39","./js/nws.js":"./js/nws.js?v=2acd0a8e39","./js/places.js":"./js/places.js?v=2acd0a8e39","./js/radar.js":"./js/radar.js?v=2acd0a8e39","./js/summary.js":"./js/summary.js?v=2acd0a8e39","./js/theme.js":"./js/theme.js?v=2acd0a8e39","./js/update.js":"./js/update.js?v=2acd0a8e39"}}</script>
-  <script src="js/theme.js?v=2acd0a8e39"></script>
+  <link rel="stylesheet" href="styles.css?v=5b01a9a20d">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=5b01a9a20d","./js/basemap.js":"./js/basemap.js?v=5b01a9a20d","./js/chart.js":"./js/chart.js?v=5b01a9a20d","./js/config.js":"./js/config.js?v=5b01a9a20d","./js/details.js":"./js/details.js?v=5b01a9a20d","./js/icons.js":"./js/icons.js?v=5b01a9a20d","./js/local.js":"./js/local.js?v=5b01a9a20d","./js/main.js":"./js/main.js?v=5b01a9a20d","./js/net.js":"./js/net.js?v=5b01a9a20d","./js/nws.js":"./js/nws.js?v=5b01a9a20d","./js/places.js":"./js/places.js?v=5b01a9a20d","./js/radar.js":"./js/radar.js?v=5b01a9a20d","./js/summary.js":"./js/summary.js?v=5b01a9a20d","./js/theme.js":"./js/theme.js?v=5b01a9a20d","./js/update.js":"./js/update.js?v=5b01a9a20d"}}</script>
+  <script src="js/theme.js?v=5b01a9a20d"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=2acd0a8e39"></script>
+  <script type="module" src="js/main.js?v=5b01a9a20d"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -26,6 +26,10 @@
 
   <main id="app" hidden>
     <p id="adding-hint" role="status"></p>
+    <p id="notice" role="status" hidden></p>
+    <div role="status">
+      <button id="alert-banner" type="button" hidden></button>
+    </div>
     <div id="top">
       <button id="previous" class="arrow previous" type="button" hidden></button>
       <button id="bar" type="button">
@@ -73,6 +77,7 @@
       <button class="arrow next" type="button" hidden></button>
     </header>
     <div id="details-scroll">
+      <div id="alerts"></div>
       <div id="chart">
         <p id="chart-key">
           <span class="key-line">Temperature</span>
