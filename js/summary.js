@@ -24,6 +24,16 @@ export function clock(time, timeZone, minutes = false) {
     .format(time).replace(/\s/g, ' ');
 }
 
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+export function windText(mph, degrees) {
+  if (!Number.isFinite(mph)) return '';
+  mph = Math.round(mph);
+  if (mph === 0) return 'Calm wind';
+  const from = Number.isFinite(degrees) ? `${COMPASS[Math.round(degrees / 45) % 8]} ` : '';
+  return `Wind ${from}${mph} mph`;
+}
+
 export function upcoming(hours, now) {
   return hours.filter(h => h.end > now);
 }

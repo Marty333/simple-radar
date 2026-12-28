@@ -1,21 +1,17 @@
+import { localConditions, milesBetween, rainCounts, rainEstimate } from './local.js';
 import { getJson } from './net.js';
-import { upcoming, precipitationKind } from './summary.js';
+import { upcoming, precipitationKind, windText } from './summary.js';
 
 const OLD_AFTER = 2 * 60 * 60_000;
 const HOUR = 60 * 60_000;
 const PAST_HOURS = 12;
+const RAIN_MS = 30 * 60_000;
 const STATIONS_TO_TRY = 3;
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const SNOW_BELOW = 35; // °F
 
 export const toFahrenheit = celsius => Math.round(celsius * 9 / 5 + 32);
 
-export function windText(kmh, degrees) {
-  if (!Number.isFinite(kmh)) return '';
-  const mph = Math.round(kmh * 0.621371);
-  if (mph === 0) return 'Calm wind';
-  const from = Number.isFinite(degrees) ? `${COMPASS[Math.round(degrees / 45) % 8]} ` : '';
-  return `Wind ${from}${mph} mph`;
-}
+const mph = kmh => (Number.isFinite(kmh) ? kmh * 0.621371 : null);
 
 /** Current conditions, or null when the temperature is missing or over 2 hours old. */
 export function parseObservation(json, now) {
@@ -26,16 +22,17 @@ export function parseObservation(json, now) {
     time,
     temperature: toFahrenheit(p.temperature.value),
     text: p.textDescription || '',
-    wind: windText(p.windSpeed?.value, p.windDirection?.value),
+    wind: windText(mph(p.windSpeed?.value), p.windDirection?.value),
   };
 }
 
-/** Station readings as [{ time, temperature, rain, text }]; rain is mm in the hour before. */
+/** Station readings as [{ time, temperature, rain, rainTime, text }]: rain in any unit, and the middle of the period it fell in. */
 export function parseReadings(json) {
   return json.features.map(({ properties: p }) => ({
     time: Date.parse(p.timestamp),
     temperature: Number.isFinite(p.temperature?.value) ? toFahrenheit(p.temperature.value) : null,
     rain: p.precipitationLastHour?.value ?? 0,
+    rainTime: Date.parse(p.timestamp) - HOUR / 2,
     text: p.textDescription || '',
   }));
 }
@@ -44,8 +41,9 @@ export function parseReadings(json) {
  * Up to 12 whole hours leading to `end`, oldest first: [{ start, temperature, fell }].
  * `fell` is the kind of precipitation seen, or null. Gaps of one or two hours are bridged;
  * anything before a longer gap is left out rather than guessed.
+ * `estimate`, a Map of hour start -> inches, replaces the station's own word on rain.
  */
-export function pastHours(readings, end) {
+export function pastHours(readings, end, estimate = null) {
   const slots = [];
   let gap = 0;
   for (let back = 1; back <= PAST_HOURS; back++) {
@@ -53,8 +51,10 @@ export function pastHours(readings, end) {
     const within = time => time >= start && time < start + HOUR;
     const middle = r => Math.abs(r.time - start - HOUR / 2);
     const nearest = readings.filter(r => r.temperature !== null && within(r.time)).sort((a, b) => middle(a) - middle(b))[0];
-    const fell = precipitationKind(readings.filter(r => within(r.time)).map(r => r.text))
-      ?? (readings.some(r => r.rain > 0 && within(r.time - HOUR / 2)) ? 'Rain' : null);
+    const said = precipitationKind(readings.filter(r => within(r.time)).map(r => r.text));
+    const measured = nearest?.temperature < SNOW_BELOW ? 'Snow' : 'Rain';
+    const fell = estimate ? (rainCounts(estimate.get(start)) ? measured : null)
+      : said ?? (readings.some(r => r.rain > 0 && within(r.rainTime)) ? measured : null);
     if (!nearest && ++gap > 2) break;
     if (nearest) gap = 0;
     slots.unshift({ start, temperature: nearest?.temperature ?? null, fell });
@@ -105,11 +105,25 @@ export function parseDays(json) {
   return days;
 }
 
+/** The forecast's word for the sky, unless a rain gauge at the spot knows better. */
+function skyText(forecast, raining) {
+  const kind = precipitationKind([forecast]);
+  if (raining && !kind) return 'Rain';
+  if (raining === false && kind === 'Rain') return 'No rain right now';
+  return forecast;
+}
+
+/** "Measured 2 miles away", or "Measured at West Point, 26 miles away". */
+export function sourceText({ station, miles }) {
+  const distance = Math.max(1, Math.round(miles));
+  return `Measured ${station ? `at ${station}, ` : ''}${distance} mile${distance === 1 ? '' : 's'} away`;
+}
+
 /** The observation, or the current hour's forecast labeled as such, or null. */
 export function currentConditions(observation, hours, now) {
   const hour = upcoming(hours ?? [], now)[0];
   if (observation && now - observation.time <= OLD_AFTER) {
-    return { ...observation, text: observation.text || hour?.text || '', isForecast: false };
+    return { ...observation, text: observation.text || skyText(hour?.text ?? '', observation.raining), isForecast: false };
   }
   return hour ? { temperature: hour.temperature, text: hour.text, wind: hour.wind, isForecast: true } : null;
 }
@@ -120,10 +134,11 @@ export async function nearestTown(lat, lon) {
 }
 
 export function createWeather(place, onChange) {
-  const data = { observation: null, readings: [], hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false } };
+  const data = { observation: null, readings: [], rain: null, hours: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false } };
   let pointRequest = null;
   let stations = null;
   let history = { station: null, time: 0 };
+  let rainDue = 0;
 
   function point() {
     pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`)
@@ -136,24 +151,53 @@ export function createWeather(place, onChange) {
   }
 
   async function loadConditions() {
+    const local = await localConditions(place, Date.now() - (PAST_HOURS + 1) * HOUR);
+    if (local) {
+      data.observation = { ...local.observation, source: sourceText(local) };
+      data.readings = local.readings;
+      data.rain = null; // its own gauge knows
+      history = { station: null, time: 0 };
+      rainDue = 0;
+      return;
+    }
     if (!stations) {
       const json = await getJson((await point()).observationStations);
-      stations = json.features.slice(0, STATIONS_TO_TRY).map(f => f.properties.stationIdentifier);
+      stations = json.features.slice(0, STATIONS_TO_TRY).map(({ properties, geometry }) => ({
+        id: properties.stationIdentifier,
+        source: sourceText({
+          station: properties.name.split(',')[0],
+          miles: milesBetween(place, { lat: geometry.coordinates[1], lon: geometry.coordinates[0] }),
+        }),
+      }));
     }
     let answered = false;
-    for (const id of stations) {
+    for (const { id, source } of stations) {
       try {
         const json = await getJson(`https://api.weather.gov/stations/${encodeURIComponent(id)}/observations/latest`, 0);
         answered = true;
         const observation = parseObservation(json, Date.now());
         if (observation) {
-          data.observation = observation;
+          data.observation = { ...observation, source };
+          loadRain();
           await loadHistory(id, json);
           return;
         }
       } catch { /* the next station is a quicker answer than a retry */ }
     }
     if (!answered) throw new Error('No station answered');
+  }
+
+  /** Rain at the place itself, not at the airport. Slow at times, so nothing waits for it. */
+  async function loadRain() {
+    if (Date.now() < rainDue) return;
+    rainDue = Date.now() + RAIN_MS;
+    data.rain ??= new Map(); // claim no rain until it is known
+    let rain = null;
+    try { rain = await rainEstimate(place, Date.now() - (PAST_HOURS + 1) * HOUR); } catch { /* the airport's word is all there is */ }
+    if (!rainDue) return; // the local station came back meanwhile
+    if (!rain) rainDue = 1; // try again next time
+    data.rain = rain;
+    onChange(data);
   }
 
   /** The past hours' readings: all of them once an hour, and just the latest in between. */

@@ -3,11 +3,11 @@ const RETRY_DELAYS = [2000, 6000];
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Fetches JSON, by default retrying twice with increasing delays. */
-export async function getJson(url, retries = RETRY_DELAYS.length) {
+export async function getJson(url, retries = RETRY_DELAYS.length, timeout = 25_000) {
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetch(url,
-        { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(25_000) });
+        { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(timeout) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();
     } catch (error) {

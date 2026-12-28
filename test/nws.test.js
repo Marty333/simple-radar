@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pastHours, parseReadings, windText, parseObservation, parseHours, parseDays, currentConditions } from '../js/nws.js';
+import { pastHours, parseReadings, sourceText, parseObservation, parseHours, parseDays, currentConditions } from '../js/nws.js';
+import { windText } from '../js/summary.js';
 
 const now = Date.parse('2026-01-05T15:00:00Z');
 const observation = (temperature, minutesOld, extra = {}) => ({ properties: {
@@ -20,8 +21,8 @@ test('0 C is a real reading; null or old readings are rejected', () => {
 test('wind edge cases', () => {
   assert.equal(windText(null, null), '');
   assert.equal(windText(0, 0), 'Calm wind');
-  assert.equal(windText(10, null), 'Wind 6 mph');
-  assert.equal(windText(10, 350), 'Wind N 6 mph');
+  assert.equal(windText(6.2, null), 'Wind 6 mph');
+  assert.equal(windText(6.2, 350), 'Wind N 6 mph');
 });
 
 const period = (name, isDaytime, temperature, chance, start) => ({ name, isDaytime, temperature,
@@ -44,7 +45,7 @@ test('falls back to the hourly forecast, labeled', () => {
 });
 
 const HOUR = 3_600_000;
-const reading = (hoursAgo, temperature, extra = {}) => ({ time: now - hoursAgo * HOUR, temperature, rain: 0, text: '', ...extra });
+const reading = (hoursAgo, temperature, extra = {}) => ({ time: now - hoursAgo * HOUR, temperature, rain: 0, rainTime: now - (hoursAgo + 0.5) * HOUR, text: '', ...extra });
 
 test('past hours use the reading nearest the middle of each hour', () => {
   const past = pastHours([reading(1.9, 40), reading(1.5, 41), reading(0.5, 44)], now);
@@ -65,4 +66,24 @@ test('never more than 12 past hours, and null temperatures are skipped', () => {
   assert.equal(pastHours(Array.from({ length: 20 }, (_, i) => reading(i + 0.5, 40)), now).length, 12);
   const [r] = parseReadings({ features: [observation(null, 5)] });
   assert.deepEqual([r.temperature, r.rain], [null, 0]);
+});
+test('an estimate for the spot overrules what the airport says about rain', () => {
+  const readings = [reading(2.5, 30), reading(1.5, 40, { text: 'Rain', rain: 5 }), reading(0.5, 40)];
+  const estimate = new Map([[now - 3 * HOUR, 0.02], [now - 2 * HOUR, 0], [now - HOUR, 0.01]]);
+  assert.deepEqual(pastHours(readings, now, estimate).map(h => h.fell), ['Snow', null, 'Rain']);
+  assert.deepEqual(pastHours(readings, now, new Map()).map(h => h.fell), [null, null, null]);
+});
+test('a gauge at the spot corrects the forecast wording', () => {
+  const said = (shortForecast, raining) => currentConditions(
+    { time: now, temperature: 46, text: '', wind: '', raining },
+    parseHours({ properties: { periods: [{ ...period('x', true, 39, 0), shortForecast }] } }), now).text;
+  assert.equal(said('Rain Likely', false), 'No rain right now');
+  assert.equal(said('Cloudy', true), 'Rain');
+  assert.equal(said('Light Rain', true), 'Light Rain');
+  assert.equal(said('Light Snow', false), 'Light Snow'); // a frozen gauge can't tell
+  assert.equal(said('Rain Likely', null), 'Rain Likely');
+});
+test('says where the reading comes from', () => {
+  assert.equal(sourceText({ miles: 0.4 }), 'Measured 1 mile away');
+  assert.equal(sourceText({ station: 'Springfield', miles: 25.9 }), 'Measured at Springfield, 26 miles away');
 });

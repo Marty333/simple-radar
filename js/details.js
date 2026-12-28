@@ -71,7 +71,7 @@ function renderChart(data, now) {
   const scroller = $('chart-scroll');
   const hours = upcoming(data.hours ?? [], now);
   box.hidden = hours.length < 2;
-  const past = box.hidden ? [] : pastHours(data.readings, hours[0].start);
+  const past = box.hidden ? [] : pastHours(data.readings, hours[0].start, data.rain);
   drawChart = () => {
     if (!scroller.clientWidth) return;
     const position = scroller.scrollLeft;
@@ -103,6 +103,7 @@ export function render(data) {
   $('bar-temperature').textContent = $('details-temperature').textContent = temperature;
   $('bar-text').textContent = $('details-text').textContent = text;
   $('details-wind').textContent = ready ? current.wind : '';
+  $('details-source').textContent = ready ? current.source ?? '' : '';
 
   $('bar-summary').textContent = data.hours || data.tried.forecast
     ? summaryLine(data.hours, data.timeZone, now) : 'Loading forecast…';
