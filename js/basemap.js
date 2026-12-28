@@ -116,7 +116,7 @@ export async function addBaseMap(map, bigTiles) {
 
     const restyle = options => drawing.setStyle(mapStyle(liberty, isNight()), options);
     new MutationObserver(() => restyle()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    addEventListener('online', () => { if (map.hasLayer(backup)) { check = true; restyle({ diff: false }); } });
+    addEventListener('reconnected', () => { if (map.hasLayer(backup)) { check = true; restyle({ diff: false }); } });
   } catch {
     clearTimeout(timer);
     if (layer) map.off(layer.getEvents(), layer);

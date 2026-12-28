@@ -2,6 +2,7 @@ import { createAlerts, current as mostSevereFirst, expandTop, renderAlerts } fro
 import { loadPlace, loadFavorites, saveFavorites } from './config.js';
 import { oldDataText, onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
+import { connection, watchConnection } from './online.js';
 import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 import { setupUpdates } from './update.js';
@@ -34,18 +35,23 @@ function keepFresh(load, interval, isActive = () => true) {
   let timer = 0;
   let due = 0;
   let running = false;
+  let again = false; // the internet came back during a load that may still fail
   async function run() {
     clearTimeout(timer);
     if (document.hidden || running || !isActive()) return;
     running = true;
-    const delay = await load() ? interval : RETRY_MS;
-    running = false;
+    const ok = await load();
+    const delay = ok ? interval : again ? 0 : RETRY_MS;
+    running = again = false;
     due = Date.now() + delay;
     timer = setTimeout(run, delay);
   }
   const check = () => { if (Date.now() >= due) run(); };
   document.addEventListener('visibilitychange', check);
-  addEventListener('online', run);
+  addEventListener('reconnected', () => {
+    again = running;
+    run();
+  });
   check();
   return check;
 }
@@ -96,8 +102,8 @@ function start(home) {
 
     const { data } = forecasts.get(viewed).weather;
     const text = [
-      navigator.onLine ? '' : 'No internet connection',
-      navigator.onLine && states.some(s => s.unavailable) ? 'Alerts unavailable' : '',
+      connection.isOnline() ? '' : 'No internet connection',
+      connection.isOnline() && states.some(s => s.unavailable) ? 'Alerts unavailable' : '',
       settled || data.failed.forecast ? oldDataText(data, now) : '',
     ].filter(Boolean).join('. ');
     if ($('notice').textContent !== text) $('notice').textContent = text;
@@ -189,8 +195,10 @@ function start(home) {
     settle();
     showNotices();
   });
-  addEventListener('online', showNotices);
-  addEventListener('offline', showNotices);
+  watchConnection(online => {
+    showNotices();
+    if (online) dispatchEvent(new Event('reconnected'));
+  });
   setInterval(() => { if (!document.hidden) showNotices(); }, 60_000); // alerts end, data grows old
   settle();
 
