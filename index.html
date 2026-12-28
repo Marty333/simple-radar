@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=3621947bee">
-  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=3621947bee","./js/config.js":"./js/config.js?v=3621947bee","./js/details.js":"./js/details.js?v=3621947bee","./js/main.js":"./js/main.js?v=3621947bee","./js/net.js":"./js/net.js?v=3621947bee","./js/nws.js":"./js/nws.js?v=3621947bee","./js/radar.js":"./js/radar.js?v=3621947bee","./js/summary.js":"./js/summary.js?v=3621947bee","./js/theme.js":"./js/theme.js?v=3621947bee"}}</script>
-  <script src="js/theme.js?v=3621947bee"></script>
+  <link rel="stylesheet" href="styles.css?v=e025b88e0a">
+  <script type="importmap">{"imports":{"./js/chart.js":"./js/chart.js?v=e025b88e0a","./js/config.js":"./js/config.js?v=e025b88e0a","./js/details.js":"./js/details.js?v=e025b88e0a","./js/icons.js":"./js/icons.js?v=e025b88e0a","./js/main.js":"./js/main.js?v=e025b88e0a","./js/net.js":"./js/net.js?v=e025b88e0a","./js/nws.js":"./js/nws.js?v=e025b88e0a","./js/places.js":"./js/places.js?v=e025b88e0a","./js/radar.js":"./js/radar.js?v=e025b88e0a","./js/summary.js":"./js/summary.js?v=e025b88e0a","./js/theme.js":"./js/theme.js?v=e025b88e0a"}}</script>
+  <script src="js/theme.js?v=e025b88e0a"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=3621947bee"></script>
+  <script type="module" src="js/main.js?v=e025b88e0a"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -23,15 +23,20 @@
   </main>
 
   <main id="app" hidden>
-    <button id="bar" type="button">
-      <span id="bar-place">
-        <span id="bar-name"></span>
-        <span id="bar-text"></span>
-      </span>
-      <span id="bar-temperature" class="temperature"></span>
-      <span id="bar-summary"></span>
-      <span class="visually-hidden">See forecast</span>
-    </button>
+    <p id="adding-hint" role="status"></p>
+    <div id="top">
+      <button id="previous" class="arrow" type="button" hidden></button>
+      <button id="bar" type="button">
+        <span id="bar-place">
+          <span id="bar-name"></span>
+          <span id="bar-text"></span>
+        </span>
+        <span id="bar-temperature" class="temperature"></span>
+        <span id="bar-summary"></span>
+        <span class="visually-hidden">See forecast</span>
+      </button>
+      <button id="next" class="arrow" type="button" hidden></button>
+    </div>
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
       <p id="radar-status" role="status" hidden></p>
@@ -40,12 +45,18 @@
         <li><span class="swatch moderate"></span>Moderate</li>
         <li><span class="swatch heavy"></span>Heavy</li>
       </ul>
-      <button id="theme" class="btn" type="button"></button>
+      <div id="pin"></div>
+      <button id="places-button" class="btn round" type="button" aria-label="Places" title="Places"></button>
+      <button id="theme" class="btn round" type="button"></button>
     </div>
     <div id="controls">
       <button id="play" class="btn" type="button">Pause</button>
       <span id="age"></span>
       <button id="home" class="btn" type="button">Recenter</button>
+    </div>
+    <div id="adding-controls">
+      <button id="adding-cancel" class="btn" type="button">Cancel</button>
+      <button id="adding-use" class="btn primary" type="button">Use this spot</button>
     </div>
   </main>
 
@@ -72,8 +83,28 @@
       <ul id="days" class="rows"></ul>
     </div>
     <footer id="details-footer">
-      <button id="back" class="btn" type="button">Back to Map</button>
+      <button id="back" class="btn primary" type="button">Back to Map</button>
     </footer>
   </section>
+
+  <dialog id="places" aria-labelledby="places-title">
+    <h2 id="places-title">Places</h2>
+    <ul id="places-list"></ul>
+    <button id="add-place" class="btn" type="button">Add a place</button>
+    <button id="places-close" class="btn primary" type="button">Close</button>
+  </dialog>
+
+  <dialog id="name-dialog" aria-labelledby="name-title">
+    <form id="name-form">
+      <h2 id="name-title">Save this place</h2>
+      <label for="place-name">Name</label>
+      <input id="place-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done">
+      <p id="name-problem" role="alert" hidden>Please type a name.</p>
+      <div class="pair">
+        <button id="name-cancel" class="btn" type="button">Cancel</button>
+        <button class="btn primary" type="submit" autofocus>Save</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

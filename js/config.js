@@ -1,9 +1,12 @@
 const KEY = 'simple-radar-location';
+const FAVORITES_KEY = 'simple-radar-favorites';
+export const MAX_FAVORITES = 9;
 
 // The radar mosaic covers only the contiguous United States.
 const BOUNDS = { south: 24, north: 50, west: -125, east: -66 };
 
-function validate(lat, lon, name) {
+/** Returns { lat, lon, name }, or null if anything is invalid or outside the radar area. */
+export function makePlace(lat, lon, name) {
   if (![lat, lon].every(Number.isFinite)) return null;
   if (lat < BOUNDS.south || lat > BOUNDS.north) return null;
   if (lon < BOUNDS.west || lon > BOUNDS.east) return null;
@@ -16,7 +19,7 @@ function validate(lat, lon, name) {
 export function parseSetup(hash) {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
   if (!p.get('lat') || !p.get('lon')) return null;
-  return validate(Number(p.get('lat')), Number(p.get('lon')), p.get('name'));
+  return makePlace(Number(p.get('lat')), Number(p.get('lon')), p.get('name'));
 }
 
 export function isSetupLink(hash) {
@@ -35,8 +38,20 @@ export function loadPlace() {
   }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    return { place: saved && validate(saved.lat, saved.lon, saved.name), badLink };
+    return { place: saved && makePlace(saved.lat, saved.lon, saved.name), badLink };
   } catch {
     return { place: null, badLink };
   }
 }
+
+/** Reads saved favorites, dropping anything invalid. */
+export function parseFavorites(json) {
+  try {
+    return JSON.parse(json).map(p => makePlace(p.lat, p.lon, p.name)).filter(Boolean).slice(0, MAX_FAVORITES);
+  } catch {
+    return [];
+  }
+}
+
+export const loadFavorites = () => parseFavorites(localStorage.getItem(FAVORITES_KEY));
+export const saveFavorites = list => localStorage.setItem(FAVORITES_KEY, JSON.stringify(list));

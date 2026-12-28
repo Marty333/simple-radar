@@ -32,6 +32,7 @@ export function parseHours(json) {
   return json.properties.periods.map(p => ({
     start: Date.parse(p.startTime),
     end: Date.parse(p.endTime),
+    isDay: p.isDaytime,
     temperature: p.temperature,
     chance: p.probabilityOfPrecipitation?.value ?? null,
     text: p.shortForecast,
@@ -65,6 +66,11 @@ export function currentConditions(observation, hours, now) {
     return { ...observation, text: observation.text || hour?.text || '', isForecast: false };
   }
   return hour ? { temperature: hour.temperature, text: hour.text, wind: hour.wind, isForecast: true } : null;
+}
+
+export async function nearestTown(lat, lon) {
+  const json = await getJson(`https://api.weather.gov/points/${Number(lat.toFixed(4))},${Number(lon.toFixed(4))}`, 1);
+  return json.properties.relativeLocation.properties.city;
 }
 
 export function createWeather(place, onChange) {

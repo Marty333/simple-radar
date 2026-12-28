@@ -115,6 +115,10 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
   const labelY = bottom + line;
   add('text', { x: 0, y: labelY, class: 'tick' }, 'Now');
   hours.forEach((hour, i) => {
+    // 6 AM, noon and 6 PM; midnight has its own line
+    if (i && [6, 12, 18].includes(hourOf(hour.start))) {
+      add('line', { x1: i * hourWidth, x2: i * hourWidth, y1: top, y2: bottom, class: 'grid' });
+    }
     const text = clock(hour.start, timeZone);
     if (i === 0 || hourOf(hour.start) % step) return;
     if (x(i) - halfWidth(text) < fontSize * 2.4 || x(i) + halfWidth(text) > width) return;
@@ -135,8 +139,13 @@ export function weekChart(hours, timeZone, now, hourWidth, fontSize) {
     label(i, below ? y + line : y - fontSize * 0.6, `${temperatures[i]}°`);
   };
   const highs = peaks(temperatures, 8);
-  highs.forEach(i => mark(i, false));
-  peaks(temperatures.map(t => -t), 8).forEach(i => { if (!highs.includes(i)) mark(i, true); });
+  const turns = [...new Set([...highs, ...peaks(temperatures.map(t => -t), 8)])].sort((a, b) => a - b);
+  let last = Infinity;
+  for (const i of turns) {
+    if (Math.abs(temperatures[i] - last) < 3) continue; // not worth a label
+    last = temperatures[i];
+    mark(i, !highs.includes(i));
+  }
 
   // Rain labels: on top of the area, or inside it if a temperature is in the way
   for (const i of peaks(chances, 8)) {

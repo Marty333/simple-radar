@@ -1,4 +1,5 @@
 import { weekChart, rainLabel } from './chart.js';
+import { weatherIcon } from './icons.js';
 import { currentConditions } from './nws.js';
 import { summaryLine, upcoming, clock, precipitationKind } from './summary.js';
 
@@ -18,12 +19,14 @@ function chanceText(chance, text) {
   return `${chance}% chance${kind ? ` of ${kind.toLowerCase()}` : ''}`;
 }
 
-function row(when, temperatures, text, chance) {
+function row(when, isDay, temperatures, text, chance) {
   const item = element('li', 'row');
   const description = element('span', 'what', text);
   const likely = chanceText(chance, text);
   if (likely) description.append(element('span', 'chance', likely));
-  item.append(element('span', 'when', when), description, temperatures);
+  const time = element('span', 'when', when);
+  time.append(weatherIcon(text, isDay));
+  item.append(time, description, temperatures);
   return item;
 }
 
@@ -36,7 +39,7 @@ function hourRows(hours, timeZone, now) {
       day = dayName(hour.start);
       items.push(element('li', 'day-break', day));
     }
-    items.push(row(hour.start <= now ? 'Now' : clock(hour.start, timeZone),
+    items.push(row(hour.start <= now ? 'Now' : clock(hour.start, timeZone), hour.isDay,
       element('span', 'degrees', `${hour.temperature}°`), hour.text, hour.chance));
   }
   return items;
@@ -47,7 +50,7 @@ function dayRows(days, now) {
     const degrees = element('span', 'degrees');
     if (day.high !== null) degrees.append(element('span', '', `High ${day.high}°`));
     if (day.low !== null) degrees.append(element('span', '', `Low ${day.low}°`));
-    const item = row(day.name, degrees, day.text, day.chance);
+    const item = row(day.name, day.high !== null, degrees, day.text, day.chance);
     // Mention the night only when it is wetter than the day
     const night = day.night && day.night.chance > (day.chance ?? 0) ? chanceText(day.night.chance, day.night.text) : '';
     if (night) item.querySelector('.what').append(element('span', 'chance', `${night} at night`));
@@ -104,12 +107,18 @@ export function render(data) {
   fill($('days'), data.days ? dayRows(data.days, now) : [], data.tried.forecast);
 }
 
-/** Reports vertical finger movement that starts on `strip`. Needs touch-action: none. */
+/** Reports finger movement that starts on `strip`; `move` returns true to finish early. Needs touch-action: none. */
 function onDrag(strip, { move, end = () => {} }) {
+  let startX = 0;
   let startY = null;
-  strip.addEventListener('pointerdown', event => { if (event.isPrimary) startY = event.clientY; });
+  strip.addEventListener('pointerdown', event => { 
+    if (!event.isPrimary) return;
+    startX = event.clientX;
+    startY = event.clientY;
+  });
   strip.addEventListener('pointermove', event => {
-    if (startY !== null && event.isPrimary) move(event.clientY - startY);
+    if (startY === null || !event.isPrimary) return;
+    if (move(event.clientY - startY, event.clientX - startX)) startY = null;
   });
   const finish = event => {
     if (startY === null || !event.isPrimary) return;
@@ -124,7 +133,7 @@ function onDrag(strip, { move, end = () => {} }) {
 }
 
 /** Opening adds one history entry, and every way of closing goes back over it. */
-export function setupDetails() {
+export function setupDetails(stepPlace) {
   const pane = $('details');
   let open = false;
   let leaving = false;
@@ -158,15 +167,30 @@ export function setupDetails() {
     sync();
   }
 
-  $('bar').addEventListener('click', show);
+  let stepped = false; // a sideways mouse drag also ends in a click
+  $('bar').addEventListener('pointerdown', () => { stepped = false; });
+  $('bar').addEventListener('click', () => { if (!stepped) show(); });
   $('back').addEventListener('click', close);
   addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
   addEventListener('popstate', sync);
 
   // Swipes start only on the fixed strips, so they can't interfere with scrolling:
-  // down on the location bar opens, up on either end of the pane closes.
+  // down on the location bar opens, up on either end of the pane closes, and
   const follow = dy => { pane.style.transform = dy < 0 ? `translateY(${dy}px)` : ''; };
-  onDrag($('bar'), { move: dy => { if (dy > SWIPE_PX) show(); } });
+  // sideways on the location bar changes place.
+  onDrag($('bar'), {
+    move(dy, dx) {
+      if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+        stepped = true;
+        stepPlace(dx < 0 ? 1 : -1);
+        return true;
+      }
+      if (dy > SWIPE_PX) {
+        show();
+        return true;
+      }
+    },
+  });
   for (const strip of [$('details-header'), $('details-footer')]) {
     onDrag(strip, {
       move(dy) {

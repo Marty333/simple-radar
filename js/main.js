@@ -1,6 +1,7 @@
-import { loadPlace } from './config.js';
+import { loadPlace, loadFavorites, saveFavorites } from './config.js';
 import { render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
+import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 
 const RADAR_MS = 5 * 60_000;
@@ -20,36 +21,74 @@ else {
   $('setup').hidden = false;
 }
 
-/** Runs `load` now and at each interval, sooner after a failure, and only while visible. */
-function keepFresh(load, interval) {
+/**
+ * Runs `load` at each interval, sooner after a failure, and only while the app is visible
+ * and `isActive()`. Returns a function that loads now if a load is due.
+ */
+function keepFresh(load, interval, isActive = () => true) {
   let timer = 0;
   let due = 0;
   let running = false;
   async function run() {
     clearTimeout(timer);
-    if (document.hidden || running) return;
+    if (document.hidden || running || !isActive()) return;
     running = true;
     const delay = await load() ? interval : RETRY_MS;
     running = false;
     due = Date.now() + delay;
     timer = setTimeout(run, delay);
   }
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() >= due) run();
-  });
-  run();
+  const check = () => { if (Date.now() >= due) run(); };
+  document.addEventListener('visibilitychange', check);
+  check();
+  return check;
 }
 
-function start(place) {
+function start(home) {
   $('app').hidden = false;
   $('details').hidden = false;
-  $('bar-name').textContent = $('details-name').textContent = place.name;
 
-  const weather = createWeather(place, render);
-  render(weather.data);
-  setupDetails();
+  const places = [home, ...loadFavorites()];
+  let current = 0; // always opens at home
+  const forecasts = new Map(); // place -> { weather, checks }, so going back is instant
 
-  const radar = createRadar(place, {
+  function forecastFor(place) {
+    if (!forecasts.has(place)) {
+      const isActive = () => places[current] === place;
+      const weather = createWeather(place, data => { if (isActive()) render(data); });
+      const entry = { weather, checks: [] };
+      forecasts.set(place, entry);
+      entry.checks.push(
+        keepFresh(weather.refreshConditions, CONDITIONS_MS, isActive),
+        keepFresh(weather.refreshForecast, FORECAST_MS, isActive),
+      );
+    }
+    return forecasts.get(place);
+  }
+
+  function showPlace() {
+    const place = places[current];
+    $('bar-name').textContent = $('details-name').textContent = place.name;
+    $('previous').hidden = $('next').hidden = places.length < 2;
+    $('previous').ariaLabel = `Previous place, ${places.at(current - 1).name}`;
+    $('next').ariaLabel = `Next place, ${places[(current + 1) % places.length].name}`;
+    $('chart-scroll').scrollLeft = 0;
+    const { weather, checks } = forecastFor(place);
+    render(weather.data);
+    checks.forEach(check => check());
+  }
+
+  function select(i) {
+    current = i;
+    radar.setPlace(places[current]);
+    showPlace();
+  }
+
+  function step(by) {
+    if (places.length > 1) select((current + by + places.length) % places.length);
+  }
+
+  const radar = createRadar(home, {
     onFrame: text => { $('age').textContent = text; },
     onStatus: text => {
       if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
@@ -66,13 +105,38 @@ function start(place) {
   $('home').addEventListener('click', radar.goHome);
   new ResizeObserver(radar.resized).observe($('map'));
 
+  $('previous').addEventListener('click', () => step(-1));
+  $('next').addEventListener('click', () => step(1));
+  setupDetails(step);
+  setupPlaces({
+    places: () => places,
+    current: () => current,
+    select,
+    add(place) {
+      places.push(place);
+      saveFavorites(places.slice(1));
+      select(places.length - 1);
+    },
+    remove(i) {
+      const viewed = places[current];
+      forecasts.delete(places[i]);
+      places.splice(i, 1);
+      saveFavorites(places.slice(1));
+      if (places.includes(viewed)) {
+        current = places.indexOf(viewed);
+        showPlace();
+      } else select(0);
+    },
+    mapCenter: radar.center,
+    recenter: radar.goHome,
+  });
+  showPlace();
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     radar.resume();
-    render(weather.data);
+    render(forecastFor(places[current]).weather.data);
   });
 
   keepFresh(radar.refresh, RADAR_MS);
-  keepFresh(weather.refreshConditions, CONDITIONS_MS);
-  keepFresh(weather.refreshForecast, FORECAST_MS);
 }

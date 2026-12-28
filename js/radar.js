@@ -82,7 +82,7 @@ async function fetchLatestTime() {
 }
 
 export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
-  const home = [place.lat, place.lon];
+  let home = [place.lat, place.lon]; // the place being viewed
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const map = L.map('map', {
@@ -102,7 +102,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   const label = document.createElement('span');
   label.textContent = place.name;
-  L.circleMarker(home, { radius: 9, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
+  const marker = L.circleMarker(home, { radius: 9, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
     .bindTooltip(label, { permanent: true, direction: 'bottom', offset: [0, 8], className: 'place' })
     .addTo(map);
 
@@ -241,6 +241,14 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     refresh,
     resume: tick,
     toggle: () => setPlaying(!playing),
+    center: () => map.getCenter(),
+    setPlace(next) {
+      home = [next.lat, next.lon];
+      label.textContent = next.name;
+      marker.setLatLng(home).getTooltip().update();
+      map.stop();
+      map.setView(home, HOME_ZOOM, { animate: false });
+    },
     goHome() {
       map.stop();
       map.setView(home, HOME_ZOOM, { animate: false });
