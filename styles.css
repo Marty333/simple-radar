@@ -136,14 +136,30 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   padding: 0.4rem 0.5rem;
   padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
   z-index: 1;
   background: var(--bar);
   box-shadow: 0 -2px 12px #0003;
 }
-#age { flex: 1; min-width: 6rem; text-align: center; font-weight: 600; }
+
+#timeline { flex: 1; min-width: 0; visibility: hidden; }
+#timeline.ready { visibility: visible; }
+#timeline p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; margin: 0; padding: 0 0.25rem; font-size: 1.1rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#frame-time { font-weight: 700; }
+#line { position: relative; height: 36px; padding: 0 12px; overflow-x: clip; } /* 12px: half the slider's thumb */
+#marks { display: flex; justify-content: space-between; align-items: center; height: 100%; margin: 0 -3px; }
+#marks i { width: 6px; height: 16px; border-radius: 3px; background: var(--line); opacity: 0.55; }
+#marks .past { background: var(--chance-bar); opacity: 1; }
+#marks .missing { height: 6px; opacity: 0.35; }
+#dot { position: absolute; inset: 0 12px; transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s ease-out; pointer-events: none; }
+#dot::before { content: ""; box-sizing: border-box; position: absolute; top: 50%; left: 0; width: 22px; height: 22px; margin: -11px; border: 3px solid var(--bar); border-radius: 50%; background: var(--button-text); box-shadow: 0 1px 4px #0006; }
+.jump #dot { transition: none; }
+#slider { position: absolute; inset: -8px 0; width: 100%; height: calc(100% + 16px); margin: 0; opacity: 0; cursor: pointer; appearance: none; }
+#slider::-webkit-slider-thumb { appearance: none; width: 24px; height: 52px; }
+#slider::-moz-range-thumb { width: 24px; height: 52px; border: 0; }
+#line:has(:focus-visible) { outline: 3px solid var(--button-text); border-radius: 0.5rem; }
 
 button { font: inherit; }
 
@@ -165,10 +181,14 @@ button { font: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 
-#controls .btn { min-width: 7rem; padding-inline: 0.7rem; }
+#controls .btn { min-width: 56px; padding: 0; }
+#play { width: 56px; border-radius: 50%; }
+#controls #now { min-width: 4.4rem; }
+#now::before { display: none; }
+#now[aria-pressed="true"] { background: var(--button-text); border-color: transparent; color: var(--button); }
 
-/* Only there when the map has been moved; it keeps its space so nothing shifts */
-#home { visibility: hidden; }
+/* Only there when the map has been moved */
+#home { position: absolute; right: 0.5rem; bottom: calc(2rem + 132px); visibility: hidden; box-shadow: var(--shadow); }
 #home.needed { visibility: visible; }
 
 .round {
@@ -203,13 +223,13 @@ button { font: inherit; }
 #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.5A8.5 8.5 0 0 1 9.5 3.500a9 9 0 1 0 11 11z'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4'/%3E%3C/svg%3E"); }
 
-/* Very large text: age on its own line, shorter legend */
+/* Very large text: timeline on its own line, shorter legend */
 @container (max-width: 17em) {
   #legend { font-size: 0.7rem; }
   #legend span { width: 3rem; }
-  #age { order: -1; flex-basis: 100%; }
+  #timeline { order: -1; flex-basis: 100%; }
   #controls { gap: 0.4rem 0.75rem; padding: 0.4rem 0.75rem; }
-  #controls .btn::before { display: none; }
+  #home::before { display: none; }
 }
 
 .btn:active { background: var(--button-active); }
@@ -466,12 +486,12 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 #back { width: 100%; min-height: 60px; }
 
 @media (prefers-reduced-motion: reduce) {
-  #details, #details.open { transition: none; }
+  #details, #details.open, #dot { transition: none; }
 }
 
 /* Very large text */
 @container (max-width: 17em) {
-  #controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: 0.25rem; }
+  #home { bottom: calc(3.5rem + 132px); }
   #bar { padding: 0.3rem 0.75rem 0; }
   #bar-text { display: none; } /* still shown in Details */
   #bar .temperature { grid-area: 1 / 2; }
@@ -530,7 +550,7 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 
 /* Adding a place: a hint above, a pin at the map's center, and two buttons below */
 #adding-hint, #adding-controls, #pin { display: none; }
-.adding #top, .adding #controls, .adding .round { display: none; }
+.adding #top, .adding #controls, .adding #home, .adding .round { display: none; }
 .adding #adding-hint {
   z-index: 1;
   display: block;

@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=c3ff612f81">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=c3ff612f81","./js/basemap.js":"./js/basemap.js?v=c3ff612f81","./js/chart.js":"./js/chart.js?v=c3ff612f81","./js/config.js":"./js/config.js?v=c3ff612f81","./js/details.js":"./js/details.js?v=c3ff612f81","./js/icons.js":"./js/icons.js?v=c3ff612f81","./js/local.js":"./js/local.js?v=c3ff612f81","./js/main.js":"./js/main.js?v=c3ff612f81","./js/net.js":"./js/net.js?v=c3ff612f81","./js/nws.js":"./js/nws.js?v=c3ff612f81","./js/online.js":"./js/online.js?v=c3ff612f81","./js/places.js":"./js/places.js?v=c3ff612f81","./js/radar.js":"./js/radar.js?v=c3ff612f81","./js/summary.js":"./js/summary.js?v=c3ff612f81","./js/theme.js":"./js/theme.js?v=c3ff612f81","./js/update.js":"./js/update.js?v=c3ff612f81"}}</script>
-  <script src="js/theme.js?v=c3ff612f81"></script>
+  <link rel="stylesheet" href="styles.css?v=1dcadcc68e">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=1dcadcc68e","./js/basemap.js":"./js/basemap.js?v=1dcadcc68e","./js/chart.js":"./js/chart.js?v=1dcadcc68e","./js/config.js":"./js/config.js?v=1dcadcc68e","./js/details.js":"./js/details.js?v=1dcadcc68e","./js/icons.js":"./js/icons.js?v=1dcadcc68e","./js/local.js":"./js/local.js?v=1dcadcc68e","./js/main.js":"./js/main.js?v=1dcadcc68e","./js/net.js":"./js/net.js?v=1dcadcc68e","./js/nws.js":"./js/nws.js?v=1dcadcc68e","./js/online.js":"./js/online.js?v=1dcadcc68e","./js/places.js":"./js/places.js?v=1dcadcc68e","./js/radar.js":"./js/radar.js?v=1dcadcc68e","./js/summary.js":"./js/summary.js?v=1dcadcc68e","./js/theme.js":"./js/theme.js?v=1dcadcc68e","./js/timeline.js":"./js/timeline.js?v=1dcadcc68e","./js/update.js":"./js/update.js?v=1dcadcc68e"}}</script>
+  <script src="js/theme.js?v=1dcadcc68e"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=c3ff612f81"></script>
+  <script type="module" src="js/main.js?v=1dcadcc68e"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -48,13 +48,21 @@
       <p id="radar-status" role="status" hidden></p>
       <p id="legend">Light <span role="img" aria-label="to"></span> Heavy</p>
       <div id="pin"></div>
+      <button id="home" class="btn" type="button">Recenter</button>
       <button id="places-button" class="btn round" type="button" aria-label="Places" title="Places"></button>
       <button id="theme" class="btn round" type="button"></button>
     </div>
     <div id="controls">
-      <button id="play" class="btn" type="button">Pause</button>
-      <span id="age"></span>
-      <button id="home" class="btn" type="button">Recenter</button>
+      <button id="play" class="btn" type="button"></button>
+      <div id="timeline">
+        <p><span id="frame-time"></span> <span id="age"></span></p>
+        <div id="line">
+          <div id="marks"></div>
+          <div id="dot"></div>
+          <input id="slider" type="range" min="0" max="11" step="1" aria-label="Radar time">
+        </div>
+      </div>
+      <button id="now" class="btn" type="button">Now</button>
     </div>
     <div id="adding-controls">
       <button id="adding-cancel" class="btn" type="button">Cancel</button>

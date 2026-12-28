@@ -114,8 +114,14 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   let failed = false;
   let firstLoad = true;
   let loadingSince = 0;
+  let slots = []; // the times on the timeline
 
   const readyTimes = () => [...frames].filter(([, f]) => f.ready).map(([t]) => t).sort((a, b) => a - b);
+
+  /** Tells the timeline which picture is showing. */
+  function report() {
+    onFrame({ time: shown, times: slots, ready: new Set(readyTimes()), playing });
+  }
 
   function show(time) {
     if (time !== shown) {
@@ -123,7 +129,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
       frames.get(time).layer.setOpacity(0.65);
       shown = time;
     }
-    onFrame(ageLabel(time, Date.now()));
+    report();
   }
 
   /** True while the loop is incomplete: at startup, or after moving the map. */
@@ -153,7 +159,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     updateStatus();
     const ready = readyTimes();
     if (playing && ready.length) show(nextTime(ready, shown ?? Infinity));
-    else if (shown !== null) onFrame(ageLabel(shown, Date.now()));
+    else if (shown !== null) report();
     timer = setTimeout(tick, shown !== null && shown === ready.at(-1) ? HOLD_MS : FRAME_MS);
   }
 
@@ -200,6 +206,8 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
       const times = frameTimes(await fetchLatestTime());
       const newest = times.at(-1);
       const first = shown === null;
+      const following = !playing && shown === Math.max(...frames.keys()); // paused on the newest: stay on the newest
+      if (first) slots = times;
       for (const [time, frame] of frames) if (frame.failed && time !== shown) removeFrame(time); // try again
       const addMissing = async time => {
         if (!frames.has(time) && !await addFrame(time) && time !== shown) removeFrame(time);
@@ -212,7 +220,8 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
       // Drop expired frames, but only once there is something newer to show.
       const ready = readyTimes().filter(t => times.includes(t));
       if (ready.length) {
-        if (!times.includes(shown)) show(ready.at(-1));
+        slots = times;
+        if (!times.includes(shown) || (following && !playing)) show(ready.at(-1));
         for (const time of [...frames.keys()]) if (!times.includes(time)) removeFrame(time);
       }
       failed = !ready.length;
@@ -243,6 +252,11 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     refresh,
     resume: tick,
     toggle: () => setPlaying(!playing),
+    /** Stops on one picture, by default the newest. */
+    stopAt(time = readyTimes().at(-1)) {
+      if (frames.get(time)?.ready) show(time);
+      setPlaying(false);
+    },
     center: () => map.getCenter(),
     /** Lets the map zoom in to street level while a spot is being chosen. */
     choosing(on) {

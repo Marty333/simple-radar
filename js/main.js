@@ -5,6 +5,7 @@ import { createWeather } from './nws.js';
 import { connection, watchConnection } from './online.js';
 import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
+import { setupTimeline } from './timeline.js';
 import { setupUpdates } from './update.js';
 
 const RADAR_MS = 5 * 60_000;
@@ -143,20 +144,22 @@ function start(home) {
     if (places.length > 1) select((current + by + places.length) % places.length);
   }
 
+  const drawTimeline = setupTimeline(time => radar.stopAt(time));
   const radar = createRadar(home, {
-    onFrame: text => { $('age').textContent = text; },
+    onFrame: frame => drawTimeline(frame, forecasts.get(places[current])?.weather.data.timeZone),
     onStatus: text => {
       if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
       $('radar-status').hidden = !text;
     },
     onPlaying: playing => {
-      $('play').textContent = playing ? 'Pause' : 'Play';
+      $('play').ariaLabel = $('play').title = playing ? 'Pause' : 'Play';
       $('play').classList.toggle('paused', !playing);
     },
     onMoved: moved => { $('home').classList.toggle('needed', moved); },
   });
 
   $('play').addEventListener('click', radar.toggle);
+  $('now').addEventListener('click', () => radar.stopAt());
   $('home').addEventListener('click', radar.goHome);
   new ResizeObserver(radar.resized).observe($('map'));
 
