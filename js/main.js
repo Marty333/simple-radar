@@ -129,21 +129,23 @@ function start(home) {
     settling = setTimeout(() => { settled = true; showNotices(); }, SETTLE_MS);
   }
 
+  /** The saved place one step away. A visited place counts as the one after the last. */
+  const neighbor = by => (visited ? (by > 0 ? 0 : places.length - 1) : (current + by + places.length) % places.length);
+
   function showPlace() {
     const place = viewing();
     wind.setPlace(place);
     $('bar-name').textContent = $('details-name').textContent = place.name;
     for (const arrow of arrows) {
       const forward = arrow.classList.contains('next');
-      arrow.hidden = places.length < 2 || Boolean(visited);
-      arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
-        : `Previous place, ${places.at(current - 1).name}`;
+      arrow.hidden = places.length < 2;
+      arrow.ariaLabel = `${forward ? 'Next' : 'Previous'} place, ${places[neighbor(forward ? 1 : -1)].name}`;
     }
-    // One dot per place; the first is home
+    // One dot per place; the first is home, and a visited one comes last
     for (const row of document.querySelectorAll('.place-dots')) {
-      row.replaceChildren(...places.length < 2 || visited ? [] : places.map((_, i) => {
+      row.replaceChildren(...places.length < 2 ? [] : [...places, ...visited ? [visited] : []].map(dotted => {
         const dot = document.createElement('i');
-        if (i === current) dot.className = 'here';
+        if (dotted === place) dot.className = 'here';
         return dot;
       }));
     }
@@ -181,8 +183,7 @@ function start(home) {
   }
 
   function step(by) {
-    if (visited) select(current); // back to the last saved place
-    else if (places.length > 1) select((current + by + places.length) % places.length);
+    if (visited || places.length > 1) select(neighbor(by));
   }
 
   const zoneOf = () => forecasts.get(viewing())?.weather.data.timeZone;
