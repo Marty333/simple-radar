@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <linearGradient id="back" x2="0" y2="1"><stop stop-color="#34383e"/><stop offset="1" stop-color="#1b1d20"/></linearGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffcf33"/><stop offset="1" stop-color="#ff8a00"/></linearGradient>
+  <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#3fe3ff"/><stop offset="1" stop-color="#0a7cff"/></linearGradient>
+  <rect width="512" height="512" fill="url(#back)"/>
+  <!-- Phones may show only the middle 64%, so the drawing stays well inside that -->
+  <circle cx="309" cy="219" r="46" fill="url(#sun)"/>
+  <path d="M176 330a62 62 0 0 1-6-124A86 86 0 0 1 334 190a70 70 0 0 1 10 140z" fill="url(#cloud)" transform="translate(85 121) scale(.66)"/>
+</svg>
