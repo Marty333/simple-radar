@@ -26,15 +26,17 @@ export function parseTides(json) {
   return json.predictions.map(p => ({ time: Date.parse(`${p.t.replace(' ', 'T')}Z`), feet: Number(p.v), high: p.type.startsWith('H') }));
 }
 
-export async function loadTides(place, now) {
+/** The tide station for a place, or null far from the sea. */
+export async function findStation(place) {
   const response = await fetch('vendor/noaa/tide-stations.json');
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const station = nearestStation(await response.json(), place);
-  if (!station) return null;
+  return nearestStation(await response.json(), place);
+}
+
+export async function loadTurns(station, now) {
   const day = new Date(now - 24 * HOUR).toISOString().slice(0, 10).replaceAll('-', '');
-  const turns = parseTides(await getJson('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter'
-    + `?station=${station.id}&product=predictions&interval=hilo&datum=MLLW&units=english&time_zone=gmt&format=json&begin_date=${day}&range=144`, 1));
-  return { ...station, turns };
+  return parseTides(await getJson('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter'
+    + `?station=${station.id}&product=predictions&interval=hilo&datum=MLLW&units=english&time_zone=gmt&format=json&begin_date=${day}&range=144`, 0, 10_000));
 }
 
 /** The turns to draw: the last one before now, and those of the next days. Empty unless now is among them. */
@@ -121,8 +123,10 @@ function tideGraph(turns, timeZone, now, hourWidth, fontSize) {
 
 let draw = () => {};
 
+/** `tides` is null where there are none, and its turns are null while they can't be loaded. */
 export function renderTides(tides, timeZone, now) {
-  const turns = tides ? turnsFrom(tides.turns, now) : [];
+  const turns = tides?.turns ? turnsFrom(tides.turns, now) : [];
+  const drawable = turns.length > 1;
   const section = $('tides');
   const scroller = $('details-scroll');
   // If the reader is at the 7 days, keep those in place when this section comes or goes
@@ -131,10 +135,12 @@ export function renderTides(tides, timeZone, now) {
   const above = section.hidden ? $('hours') : section; // what the 7 days follow now
   const daysAt = above.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
   const reading = daysAt < scroller.clientHeight * 0.4;
-  const change = section.hidden !== turns.length < 2;
-  section.hidden = turns.length < 2;
+  const change = section.hidden !== !tides;
+  section.hidden = !tides;
+  $('tide-scroll').hidden = $('tide-source').hidden = !drawable;
   draw = () => {};
-  if (!section.hidden) {
+  if (tides && !drawable) $('tide-now').textContent = 'Tides unavailable right now';
+  if (drawable) {
     $('tide-now').textContent = tideText(turns, timeZone);
     const miles = Math.round(tides.miles);
     $('tide-source').textContent = `Predicted for ${tides.name}, ${miles < 1 ? 'less than a mile' : miles === 1 ? '1 mile' : `${miles} miles`} away. Wind and storms can change the real water level.`;

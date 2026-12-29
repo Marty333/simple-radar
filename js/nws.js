@@ -1,11 +1,10 @@
 import { loadOutlook } from './outlook.js';
-import { loadTides } from './tides.js';
+import { findStation, loadTurns } from './tides.js';
 import { localConditions, milesBetween, rainCounts, rainEstimate } from './local.js';
 import { getJson } from './net.js';
 import { upcoming, precipitationKind, windText } from './summary.js';
 
 const OLD_AFTER = 2 * 60 * 60_000;
-const TIDES_MS = 12 * 3_600_000;
 const OUTLOOK_MS = 3 * 3_600_000; // new only every few hours
 const HOUR = 60 * 60_000;
 const PAST_HOURS = 12;
@@ -145,7 +144,6 @@ export function createWeather(place, onChange) {
   let history = { station: null, time: 0 };
   let rainDue = 0;
   let outlookDue = 0;
-  let tidesDue = 0;
 
   function point() {
     pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`)
@@ -232,19 +230,25 @@ export function createWeather(place, onChange) {
     } catch { outlookDue = 0; }
   }
 
-  /** Null far from the sea. Predictions stay right for days, so a failure only waits for the next round. */
+  /** Resolves true or false. Earlier predictions stay in place after a failure, as they are right for days. */
   async function refreshTides() {
-    if (Date.now() < tidesDue) return;
-    tidesDue = Date.now() + TIDES_MS;
     try {
-      data.tides = await loadTides(place, Date.now());
-      onChange(data);
-    } catch { tidesDue = 0; }
+      const station = data.tides ?? await findStation(place);
+      if (!station) return true;
+      try {
+        data.tides = { ...station, turns: await loadTurns(station, Date.now()) };
+        return true;
+      } catch {
+        data.tides = { turns: null, ...station };
+        return false;
+      } finally {
+        onChange(data);
+      }
+    } catch { return false; }
   }
 
   async function loadForecast() {
     refreshOutlook();
-    refreshTides();
     const { forecast, forecastHourly } = await point();
     const results = await Promise.allSettled([
       getJson(forecastHourly).then(json => { data.hours = parseHours(json); onChange(data); }),
@@ -268,5 +272,6 @@ export function createWeather(place, onChange) {
     data,
     refreshConditions: attempt('conditions', loadConditions),
     refreshForecast: attempt('forecast', loadForecast),
+    refreshTides,
   };
 }

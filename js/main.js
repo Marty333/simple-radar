@@ -14,6 +14,7 @@ const CONDITIONS_MS = 10 * 60_000;
 const ALERTS_MS = 2 * 60_000;
 const SETTLE_MS = 4000; // time to refresh after a return before calling anything old
 const FORECAST_MS = 30 * 60_000;
+const TIDES_MS = 12 * 60 * 60_000;
 const RETRY_MS = 30_000;
 const BACK_TO_RADAR_MS = 10 * 60_000; // away for longer than this, the app opens on the radar again
 const $ = id => document.getElementById(id);
@@ -86,6 +87,7 @@ function start(home) {
         keepFresh(alerts.refresh, ALERTS_MS, () => isActive() || place === home), // home's always count
         keepFresh(weather.refreshConditions, CONDITIONS_MS, isActive),
         keepFresh(weather.refreshForecast, FORECAST_MS, isActive),
+        keepFresh(weather.refreshTides, TIDES_MS, isActive),
       );
     }
     return forecasts.get(place);
