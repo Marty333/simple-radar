@@ -1,4 +1,6 @@
 import { addBaseMap } from './basemap.js';
+import { TILE, frozenIn, isFaint, paintMeasured, paintPredicted, readLevels } from './echoes.js';
+import { createFuture, futureTimes } from './future.js';
 import { getJson } from './net.js';
 
 const IEM = 'https://mesonet.agron.iastate.edu';
@@ -40,38 +42,77 @@ export function nextTime(readyTimes, current) {
   return readyTimes.find(t => t > current) ?? readyTimes[0];
 }
 
-/**
- * True for the dull colors IEM uses below about 11 dBZ. These echoes are mostly not
- * reaching the ground, and they hide the map. The limits spare two lookalikes:
- * pale extreme-storm colors (max above 215) and dark rain greens (min below 50).
- */
-export function isFaint(r, g, b) {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  return max <= 215 && min >= 50 && max - min < 100;
+/** What the timeline says about a picture's time. */
+export function whenLabel(time, now) {
+  if (time <= now) return ageLabel(time, now);
+  const minutes = Math.round((time - now) / MINUTE);
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return `in ${hours} hour${hours === 1 ? '' : 's'}`;
 }
 
-function createRadarLayer(url, options) {
+const tileCanvas = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = TILE;
+  return canvas;
+};
+
+/** The service's pictures, without faint echoes, and colored for snow and ice where types() says so. */
+function createRadarLayer(url, options, types) {
   const layer = L.tileLayer(url, options);
+  const drawn = new Map(); // canvas -> { levels, coords }
+
+  function paint(canvas) {
+    const { levels, coords } = drawn.get(canvas);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const pixels = context.createImageData(TILE, TILE);
+    paintMeasured(pixels.data, levels, coords, types());
+    context.putImageData(pixels, 0, 0);
+  }
+
   layer.createTile = function (coords, done) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 256;
+    const canvas = tileCanvas();
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.onload = () => {
       if (!canvas.isConnected) return; // panned away meanwhile
       const context = canvas.getContext('2d', { willReadFrequently: true });
       context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, 256, 256);
-      const d = pixels.data;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] && isFaint(d[i], d[i + 1], d[i + 2])) d[i + 3] = 0;
+      const pixels = context.getImageData(0, 0, TILE, TILE);
+      const levels = readLevels(pixels.data);
+      if (levels) {
+        drawn.set(canvas, { levels, coords });
+        paint(canvas);
+      } else {
+        // The service has changed its colors: show them as they are
+        const d = pixels.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] && isFaint(d[i], d[i + 1], d[i + 2])) d[i + 3] = 0;
+        }
+        context.putImageData(pixels, 0, 0);
       }
-      context.putImageData(pixels, 0, 0);
       done(null, canvas);
     };
     image.onerror = () => { if (canvas.isConnected) done(new Error('Radar tile failed'), canvas); };
     image.src = this.getTileUrl(coords);
+    return canvas;
+  };
+  layer.on('tileunload', ({ tile }) => drawn.delete(tile));
+  layer.repaint = () => { for (const canvas of drawn.keys()) paint(canvas); };
+  return layer;
+}
+
+/** The predicted radar for whichever hour forecast() gives. */
+function createFutureLayer(options, forecast) {
+  const layer = L.gridLayer(options);
+  layer.createTile = coords => {
+    const canvas = tileCanvas();
+    if (forecast()) {
+      const context = canvas.getContext('2d');
+      const pixels = context.createImageData(TILE, TILE);
+      paintPredicted(pixels.data, coords, forecast());
+      context.putImageData(pixels, 0, 0);
+    }
     return canvas;
   };
   return layer;
@@ -84,7 +125,7 @@ async function fetchLatestTime() {
   return time;
 }
 
-export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
+export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onKinds }) {
   let home = [place.lat, place.lon]; // the place being viewed
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -119,17 +160,66 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   const readyTimes = () => [...frames].filter(([, f]) => f.ready).map(([t]) => t).sort((a, b) => a - b);
 
+  // After the measured pictures come the predicted ones
+  let ahead = [];
+  let drawnForecast = null;
+  const isAhead = time => ahead.includes(time);
+  const future = createFuture(() => {
+    if (asleep) return;
+    if (isAhead(shown)) drawFuture();
+    if (coloredWith !== future.types()) recolor();
+    updateStatus();
+    showKinds();
+  });
+  const futureLayer = createFutureLayer({ ...BIG_TILES, pane: 'radar', opacity: 0.5, maxNativeZoom: 9, attribution: 'Prediction: NOAA HRRR' },
+    () => future.get(shown));
+
+  function drawFuture() {
+    const forecast = future.get(shown);
+    if (!map.hasLayer(futureLayer)) futureLayer.addTo(map);
+    else if (forecast !== drawnForecast) futureLayer.redraw();
+    drawnForecast = forecast;
+  }
+
+  let coloredWith = null;
+  /** Colors the pictures anew, one at a time so that the map doesn't stutter. */
+  function recolor() {
+    coloredWith = future.types();
+    [...frames].sort(([a], [b]) => (b === shown) - (a === shown) || b - a)
+      .forEach(([, frame], i) => setTimeout(frame.layer.repaint, i * 40));
+  }
+
+  /** The legend only explains snow and ice when there may be some in view. */
+  function showKinds() {
+    if (asleep) return;
+    const view = map.getBounds();
+    onKinds(frozenIn(isAhead(shown) ? future.get(shown) : future.types(),
+      { south: view.getSouth(), north: view.getNorth(), west: view.getWest(), east: view.getEast() }));
+  }
+
   /** Tells the timeline which picture is showing. */
   function report() {
     if (asleep) return;
-    onFrame({ time: shown, times: slots, ready: new Set(readyTimes()), playing });
+    onFrame({ time: shown, times: [...slots, ...ahead], ready: new Set([...readyTimes(), ...ahead]), measured: slots.length, playing });
   }
 
   function show(time) {
     if (time !== shown) {
+      const wasAhead = isAhead(shown);
       frames.get(shown)?.layer.setOpacity(0);
-      frames.get(time).layer.setOpacity(0.65);
+      frames.get(time)?.layer.setOpacity(0.65);
       shown = time;
+      if (isAhead(time)) {
+        drawFuture();
+        future.want(time);
+      } else if (wasAhead) {
+        futureLayer.remove();
+        future.want(null);
+      }
+      if (isAhead(time) || wasAhead) {
+        updateStatus();
+        showKinds();
+      }
     }
     report();
   }
@@ -149,6 +239,10 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   function updateStatus() {
     if (asleep) return;
+    if (isAhead(shown)) {
+      onStatus(future.get(shown) ? 'Predicted' : future.problem(shown) ? 'Prediction unavailable. Still trying.' : 'Loading prediction…');
+      return;
+    }
     const loading = isLoading();
     const newest = Math.max(...[...frames].filter(([, f]) => f.loaded).map(([t]) => t));
     if (newest === -Infinity) onStatus(failed ? 'Radar unavailable. Still trying.' : 'Loading radar…');
@@ -175,7 +269,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
         opacity: 0,
         maxNativeZoom: 9,
         attribution: 'Radar: IEM, NWS',
-      });
+      }, future.types);
       const frame = { layer, ready: false, loaded: false, failed: false };
       let errors = 0;
       let retries = 0;
@@ -205,12 +299,15 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   async function refresh() {
     updateStatus();
+    future.refreshTypes();
     try {
       const times = frameTimes(await fetchLatestTime());
       const newest = times.at(-1);
       const first = shown === null;
       const following = !playing && shown === Math.max(...frames.keys()); // paused on the newest: stay on the newest
       if (first) slots = times;
+      const looking = isAhead(shown);
+      ahead = futureTimes(Date.now());
       for (const [time, frame] of frames) if (frame.failed && time !== shown) removeFrame(time); // try again
       const addMissing = async time => {
         if (!frames.has(time) && !await addFrame(time) && time !== shown) removeFrame(time);
@@ -224,7 +321,12 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
       const ready = readyTimes().filter(t => times.includes(t));
       if (ready.length) {
         slots = times;
-        if (!times.includes(shown) || (following && !playing)) show(ready.at(-1));
+        // Someone looking ahead stays there, until that hour arrives
+        if (looking && !isAhead(shown)) {
+          futureLayer.remove();
+          future.want(null);
+        }
+        if (!isAhead(shown) && (!times.includes(shown) || (following && !playing))) show(ready.at(-1));
         for (const time of [...frames.keys()]) if (!times.includes(time)) removeFrame(time);
       }
       failed = !ready.length;
@@ -244,6 +346,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   }
 
   map.on('moveend', () => {
+    showKinds();
     const offset = map.latLngToContainerPoint(home).distanceTo(map.getSize().divideBy(2));
     onMoved(map.getZoom() !== HOME_ZOOM || offset > MOVED_PX);
   });
@@ -257,6 +360,10 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
     /** Asleep, it neither animates nor loads anything. Its pictures come back from the browser's cache. */
     sleep(value) {
       if (value === asleep) return;
+      if (value && isAhead(shown)) { // comes back to the newest picture
+        const newest = readyTimes().at(-1);
+        if (newest) show(newest);
+      }
       asleep = value;
       for (const frame of frames.values()) {
         if (asleep) {
@@ -264,14 +371,18 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
           frame.layer.remove();
         } else frame.layer.addTo(map);
       }
-      if (!asleep) onPlaying(playing);
+      if (!asleep) {
+        onPlaying(playing);
+        recolor(); // the forecast may have changed meanwhile
+        showKinds();
+      }
       tick();
     },
     resume: tick,
     toggle: () => setPlaying(!playing),
-    /** Stops on one picture, by default the newest. */
+    /** Stops on one picture, by default the newest measured one. */
     stopAt(time = readyTimes().at(-1)) {
-      if (frames.get(time)?.ready) show(time);
+      if (frames.get(time)?.ready || isAhead(time)) show(time);
       setPlaying(false);
     },
     center: () => map.getCenter(),

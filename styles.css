@@ -121,13 +121,20 @@ body {
   font-size: 0.95rem;
   pointer-events: none;
 }
-#legend span {
+#strengths {
   width: 6rem;
   height: 0.5rem;
   border-radius: 0.25rem;
   background: linear-gradient(90deg, #60b4d4, #43d67e, #0b840e, #ffe200, #ffac00, #f80000, #aa0000);
 }
 
+.frozen { gap: 0.4rem !important; }
+.frozen #strengths { width: 2.6rem; }
+.kind::before { content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.3rem; border-radius: 3px; vertical-align: -0.05rem; background: #8a5ce6; }
+#key-ice::before { background: #ea3f8d; }
+
+/* A label that stays for as long as the picture is a forecast */
+#radar-status.predicted { border: 2px dashed currentColor; background: #ffe9a8; color: #3b2a00; font-weight: 700; }
 #wind-legend { gap: 0.5rem; font-weight: 600; }
 #wind-legend span { display: flex; flex-direction: column; min-width: 1.9rem; line-height: 1.2; }
 #wind-legend span::before { content: ""; height: 6px; margin-top: 3px; border-radius: 3px; background: var(--color); }
@@ -161,6 +168,9 @@ body {
 #marks { display: flex; justify-content: space-between; align-items: center; height: 100%; margin: 0 -3px; }
 #marks i { width: 6px; height: 16px; border-radius: 3px; background: var(--line); opacity: 0.55; }
 #marks .past { background: var(--chance-bar); opacity: 1; }
+#marks .latest { height: 26px; } /* now: measured before it, predicted after */
+#marks .ahead { height: 10px; border-radius: 50%; width: 8px; margin: 0 -1px; opacity: 1; background: none; border: 2px solid var(--line); }
+#marks .past.ahead { border-color: var(--chance-bar); }
 #marks .missing { height: 6px; opacity: 0.35; }
 .dot { position: absolute; inset: 0 12px; transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s ease-out; pointer-events: none; }
 .dot::before { content: ""; box-sizing: border-box; position: absolute; top: 50%; left: 0; width: 22px; height: 22px; margin: -11px; border: 3px solid var(--bar); border-radius: 50%; background: var(--button-text); box-shadow: 0 1px 4px #0006; }
@@ -244,7 +254,7 @@ button { font: inherit; }
   .legend { font-size: 0.7rem; }
   #wind-legend { gap: 0.25rem; font-size: 0.55rem; }
   #wind-legend span { min-width: 1.2rem; }
-  #legend span { width: 3rem; }
+  #strengths { width: 3rem !important; }
   #timeline { order: -1; flex-basis: 100%; }
   #controls { gap: 0.4rem 0.75rem; padding: 0.4rem 0.75rem; }
   #home::before { display: none; }

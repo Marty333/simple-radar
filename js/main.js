@@ -160,6 +160,7 @@ function start(home) {
 
   const zoneOf = () => forecasts.get(places[current])?.weather.data.timeZone;
   function showStatus(text) {
+    $('radar-status').classList.toggle('predicted', text === 'Predicted');
     if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
     $('radar-status').hidden = !text;
   }
@@ -172,6 +173,11 @@ function start(home) {
     onFrame: frame => drawTimeline(frame, zoneOf()),
     onStatus: showStatus,
     onPlaying: showPlaying,
+    onKinds: ({ snow, ice }) => {
+      $('legend').classList.toggle('frozen', snow || ice);
+      $('key-snow').hidden = !snow;
+      $('key-ice').hidden = !ice;
+    },
     onMoved: moved => { $('home').classList.toggle('needed', moved); },
   });
 

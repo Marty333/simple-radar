@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameTimes, stamp, ageLabel, nextTime, isFaint } from '../js/radar.js';
+import { isFaint } from '../js/echoes.js';
+import { frameTimes, stamp, ageLabel, nextTime, whenLabel } from '../js/radar.js';
 
 const latest = Date.parse('2026-01-01T00:20:00Z');
 
@@ -15,6 +16,11 @@ test('age label', () => {
   assert.equal(ageLabel(latest, latest + 25 * 60_000), '25 min ago');
   assert.equal(ageLabel(latest, latest - 60_000), '0 min ago');
   assert.equal(ageLabel(latest, latest + 185 * 60_000), '3 hours ago');
+});
+
+test('times ahead read as such', () => {
+  assert.equal(whenLabel(latest, latest + 60_000), '1 min ago');
+  assert.deepEqual([20, 59, 60, 100, 330].map(m => whenLabel(latest + m * 60_000, latest)), ['in 20 min', 'in 59 min', 'in 1 hour', 'in 2 hours', 'in 6 hours']);
 });
 
 test('next frame skips gaps and wraps to the oldest', () => {

@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=37e6c6a44c">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=37e6c6a44c","./js/basemap.js":"./js/basemap.js?v=37e6c6a44c","./js/chart.js":"./js/chart.js?v=37e6c6a44c","./js/config.js":"./js/config.js?v=37e6c6a44c","./js/details.js":"./js/details.js?v=37e6c6a44c","./js/icons.js":"./js/icons.js?v=37e6c6a44c","./js/local.js":"./js/local.js?v=37e6c6a44c","./js/main.js":"./js/main.js?v=37e6c6a44c","./js/net.js":"./js/net.js?v=37e6c6a44c","./js/nws.js":"./js/nws.js?v=37e6c6a44c","./js/online.js":"./js/online.js?v=37e6c6a44c","./js/outlook.js":"./js/outlook.js?v=37e6c6a44c","./js/places.js":"./js/places.js?v=37e6c6a44c","./js/radar.js":"./js/radar.js?v=37e6c6a44c","./js/shade.js":"./js/shade.js?v=37e6c6a44c","./js/summary.js":"./js/summary.js?v=37e6c6a44c","./js/theme.js":"./js/theme.js?v=37e6c6a44c","./js/tides.js":"./js/tides.js?v=37e6c6a44c","./js/timeline.js":"./js/timeline.js?v=37e6c6a44c","./js/update.js":"./js/update.js?v=37e6c6a44c","./js/wind.js":"./js/wind.js?v=37e6c6a44c","./js/windfield.js":"./js/windfield.js?v=37e6c6a44c"}}</script>
-  <script src="js/theme.js?v=37e6c6a44c"></script>
+  <link rel="stylesheet" href="styles.css?v=8729df6097">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=8729df6097","./js/basemap.js":"./js/basemap.js?v=8729df6097","./js/chart.js":"./js/chart.js?v=8729df6097","./js/config.js":"./js/config.js?v=8729df6097","./js/details.js":"./js/details.js?v=8729df6097","./js/echoes.js":"./js/echoes.js?v=8729df6097","./js/future.js":"./js/future.js?v=8729df6097","./js/grib.js":"./js/grib.js?v=8729df6097","./js/icons.js":"./js/icons.js?v=8729df6097","./js/local.js":"./js/local.js?v=8729df6097","./js/main.js":"./js/main.js?v=8729df6097","./js/net.js":"./js/net.js?v=8729df6097","./js/nws.js":"./js/nws.js?v=8729df6097","./js/online.js":"./js/online.js?v=8729df6097","./js/outlook.js":"./js/outlook.js?v=8729df6097","./js/places.js":"./js/places.js?v=8729df6097","./js/radar.js":"./js/radar.js?v=8729df6097","./js/shade.js":"./js/shade.js?v=8729df6097","./js/summary.js":"./js/summary.js?v=8729df6097","./js/theme.js":"./js/theme.js?v=8729df6097","./js/tides.js":"./js/tides.js?v=8729df6097","./js/timeline.js":"./js/timeline.js?v=8729df6097","./js/update.js":"./js/update.js?v=8729df6097","./js/wind.js":"./js/wind.js?v=8729df6097","./js/windfield.js":"./js/windfield.js?v=8729df6097"}}</script>
+  <script src="js/theme.js?v=8729df6097"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=37e6c6a44c"></script>
+  <script type="module" src="js/main.js?v=8729df6097"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -48,7 +48,7 @@
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
       <p id="radar-status" role="status" hidden></p>
-      <p id="legend" class="legend">Light <span role="img" aria-label="to"></span> Heavy</p>
+      <p id="legend" class="legend">Light <span id="strengths" role="img" aria-label="to"></span> Heavy <span id="key-snow" class="kind" hidden>Snow</span> <span id="key-ice" class="kind" hidden>Ice</span></p>
       <p id="wind-legend" class="legend" aria-hidden="true"></p>
       <div id="pin"></div>
       <button id="home" class="btn" type="button">Recenter</button>
