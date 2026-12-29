@@ -3,7 +3,7 @@ import { addBaseMap } from '../js/basemap.js';
 import { loadPlace } from '../js/config.js';
 import { getJson } from '../js/net.js';
 import { clock, windText } from '../js/summary.js';
-import { COLORS, HOURS, MAX_MPH, fieldAt, fromVector, gridFor, gridPoints, parsePoint, pointKey, sample } from './field.js';
+import { BANDS, COLORS, HOURS, MAX_MPH, bandOf, fieldAt, gridFor, gridPoints, packPoints, parsePoint, pointKey, sample, unpackPoints } from './field.js';
 
 const API = 'https://api.open-meteo.com/v1/forecast';
 const HOUR = 3_600_000;
@@ -15,7 +15,8 @@ const TAIL_MS = 70; // between them
 const LINE_AREA = { more: 330, fewer: 750 }; // square pixels of map per line
 const PLAY_HOURS_PER_SECOND = 1.5;
 const FRAME_GAP = 14; // ms: phones that draw 165 times a second needn't
-const SHADES = 7;
+const STORE = 'simple-radar-wind-trial';
+const STORE_MOST = 800; // points, about 400 KB
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -48,15 +49,17 @@ const [colorLayer, lineLayer] = layers;
 const colorContext = colorLayer.getContext('2d');
 const lineContext = lineLayer.getContext('2d');
 
-let look = 'colors';
-let amount = 'more';
+let look = 'lines';
+let amount = 'fewer';
 let firstHour = 0; // when hour 0 begins
 let hour = 0; // showing now
 let wanted = 0; // where the slider is
 let playing = false;
 let local = null; // the forecast for the place itself
 
-const points = new Map();
+const thisHour = () => Math.floor(Date.now() / HOUR) * HOUR;
+let points = unpackPoints(localStorage.getItem(STORE), thisHour());
+if (points.size) firstHour = thisHour();
 let asked = 0;
 let grid = null;
 let field = null;
@@ -70,7 +73,7 @@ const url = (places, fields) => `${API}?latitude=${places.map(p => p.lat).join('
 
 function startAt(time) {
   if (time === firstHour) return;
-  if (firstHour) points.clear(); // a new hour has begun, so the old points no longer line up
+  points = new Map(); // a new hour has begun, so the old points no longer line up
   firstHour = time;
 }
 
@@ -81,6 +84,13 @@ async function loadPart(part) {
   parsed.forEach((point, i) => points.set(pointKey(part[i].lat, part[i].lon), point));
 }
 
+// A minute's grace, since the service may turn the hour a little later
+const isOld = () => firstHour > 0 && Date.now() - firstHour > HOUR + 60_000;
+
+function save() {
+  try { localStorage.setItem(STORE, packPoints(firstHour, points, STORE_MOST)); } catch { /* full: it is only a convenience */ }
+}
+
 let loading = false;
 let moved = false;
 async function load() {
@@ -88,7 +98,8 @@ async function load() {
   loading = true;
   do {
     moved = false;
-    const missing = gridPoints(grid).filter(p => !points.has(pointKey(p.lat, p.lon)));
+    const old = isOld();
+    const missing = gridPoints(grid).filter(p => old || !points.has(pointKey(p.lat, p.lon)));
     if (!missing.length) continue;
     const notice = setTimeout(status, 500, 'Loading wind…');
     try {
@@ -98,6 +109,7 @@ async function load() {
       clearTimeout(notice);
       status('');
       refresh();
+      save();
     } catch (error) {
       clearTimeout(notice);
       const busy = error.message === 'HTTP 429';
@@ -163,7 +175,7 @@ function drawColors() {
 }
 
 let lines = [];
-const shades = Array.from({ length: SHADES }, () => []);
+const shades = BANDS.map(() => []);
 
 function restartLine(line, anyAge) {
   line.x = Math.random() * view.width;
@@ -206,18 +218,31 @@ function moveLines(ms) {
     }
     line.x += out[0] * PIXELS_PER_MPH * ms / 1000;
     line.y -= out[1] * PIXELS_PER_MPH * ms / 1000;
-    if (line.count > 1) shades[look === 'colors' ? 0 : Math.min(SHADES - 1, Math.floor(mph / 7))].push(line);
+    if (line.count > 1) shades[look === 'colors' ? 0 : bandOf(mph)].push(line);
   }
 }
 
+/** The bands' colors, darkened by day and lightened by night to stand out from the map. */
+const lineColors = () => BANDS.map(([, color]) => (document.documentElement.dataset.theme === 'dark'
+  ? `color-mix(in srgb, ${color}, #fff 40%)` : `color-mix(in srgb, ${color}, #000 15%)`));
+
+/** The legend: a stripe for each band, with the speed at which it begins. */
+function drawLegend() {
+  const colors = look === 'colors' ? BANDS.map(([, color]) => color) : lineColors();
+  $('legend').replaceChildren(...BANDS.map(([from], i) => {
+    const item = document.createElement('span');
+    item.style.setProperty('--color', colors[i]);
+    item.textContent = i === BANDS.length - 1 ? `${from}+ mph` : from;
+    return item;
+  }));
+}
+
 function drawLines() {
-  const dark = document.documentElement.dataset.theme === 'dark';
+  const colors = lineColors();
   lineContext.clearRect(0, 0, view.width, view.height);
   shades.forEach((list, shade) => {
     if (!list.length) return;
-    const [r, g, b] = COLORS[Math.min(MAX_MPH, shade * 7 + 4)];
-    const mix = part => Math.round(dark ? part + (255 - part) * 0.45 : part * 0.8); // so that they stand out from the map
-    lineContext.strokeStyle = look === 'colors' ? '#fff' : `rgb(${mix(r)} ${mix(g)} ${mix(b)})`;
+    lineContext.strokeStyle = look === 'colors' ? '#fff' : colors[shade];
     // Three strengths along the tail, so that a line fades out behind its head
     for (let third = 0; third < 3; third++) {
       lineContext.globalAlpha = [0.25, 0.55, 0.95][third];
@@ -271,7 +296,7 @@ map.on('move', () => {
 map.on('zoomstart', () => pane.classList.add('zooming'));
 map.on('moveend', () => { pane.classList.remove('zooming'); settle(); });
 map.on('resize', settle);
-new MutationObserver(() => { if (calm) drawStill(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+new MutationObserver(() => { drawLegend(); if (calm) drawStill(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
 /* ---------- Time ---------- */
 
@@ -340,6 +365,7 @@ $('look').addEventListener('click', () => {
   look = look === 'colors' ? 'lines' : 'colors';
   $('look').textContent = look === 'colors' ? 'Look A' : 'Look B';
   colorLayer.hidden = look !== 'colors';
+  drawLegend();
   drawColors();
   if (calm) drawStill();
 });
@@ -361,8 +387,15 @@ $('here-name').textContent = place?.name ?? 'Wind';
 $('here-gusts').textContent = place ? 'Loading…' : 'Open Simple Radar once to set your place';
 $('timeline').classList.add('ready');
 setPlaying(false);
+colorLayer.hidden = look !== 'colors';
+drawLegend();
 settle();
 loadLocal();
+setInterval(() => {
+  if (document.hidden || !isOld() || loading) return;
+  load();
+  loadLocal();
+}, 60_000);
 
 let last = 0;
 let frames = 0;
@@ -381,7 +414,7 @@ function step(now) {
   busy += performance.now() - from;
   frames++;
   if (now - since > 1000) {
-    $('speed').textContent = `${Math.round(frames * 1000 / (now - since))} pictures a second, ${(busy / frames).toFixed(1)} ms each. ${asked} points loaded.`;
+    $('speed').textContent = `${Math.round(frames * 1000 / (now - since))} pictures a second, ${(busy / frames).toFixed(1)} ms each. ${asked} points loaded, ${points.size} kept.`;
     frames = busy = 0;
     since = now;
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, HOURS, fieldAt, fromVector, gridFor, gridPoints, gridStep, parsePoint, pointKey, sample, toVector } from '../trial/field.js';
+import { BANDS, COLORS, HOURS, bandOf, estimate, fieldAt, fromVector, gridFor, gridPoints, gridStep, packPoints, parsePoint, pointKey, sample, toVector, unpackPoints } from '../trial/field.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
 
@@ -21,7 +21,7 @@ test('the grid covers the view, and zooming in keeps the points it had', () => {
   const finer = new Set(gridPoints(gridFor(view, 8)).map(p => pointKey(p.lat, p.lon)));
   const inside = points.filter(p => p.lat > view.south && p.lat < view.north && p.lon > view.west && p.lon < view.east);
   assert.ok(inside.every(p => finer.has(pointKey(p.lat, p.lon))));
-  assert.deepEqual([5, 6, 7, 10].map(gridStep), [1, 1, 0.5, 0.0625]);
+  assert.deepEqual([5, 6, 7, 10].map(gridStep), [1, 1, 0.5, 0.25]);
 });
 test('wind is blended between points and between hours, and missing points stay empty', () => {
   const grid = { step: 1, west: 0, south: 0, columns: 2, rows: 2 };
@@ -34,5 +34,25 @@ test('wind is blended between points and between hours, and missing points stay 
   assert.ok(Number.isNaN(sample(fieldAt(grid, points, 0), grid, 1.5, 0, [])[0]));
 });
 test('every speed has a color', () => {
+  assert.deepEqual([0, 9.9, 10, 39, 40, 90].map(bandOf), [0, 0, 1, 3, 4, 4]);
+  assert.equal(COLORS.length, 61);
+  assert.equal(BANDS.length, 5);
   assert.ok(COLORS.every(c => c.length === 3 && c.every(v => v >= 0 && v <= 255)));
+});
+
+const steady = value => ({ u: new Float32Array(HOURS).fill(value), v: new Float32Array(HOURS).fill(-value) });
+test('a point not loaded yet is worked out from its neighbors', () => {
+  const points = new Map([[pointKey(0, 0), steady(10)], [pointKey(0, 1), steady(20)], [pointKey(1, 0), steady(10)], [pointKey(1, 1), steady(20)]]);
+  near(estimate(points, 0.5, 0.25, 'u', 0), 12.5);
+  near(estimate(points, 0, 0.5, 'v', 0), -15); // on the line between two of them
+  assert.ok(Number.isNaN(estimate(points, 0.5, 1.5, 'u', 0)));
+});
+test('points survive storage, but only within their hour', () => {
+  const kept = unpackPoints(packPoints(1000, new Map([['a', steady(1)], ['b', steady(12.34)], ['c', steady(NaN)]]), 2), 1000);
+  assert.deepEqual([...kept.keys()], ['b', 'c']);
+  near(Math.round(kept.get('b').u[5] * 10), 123);
+  assert.ok(Number.isNaN(kept.get('c').v[0]));
+  assert.equal(unpackPoints(packPoints(1000, kept, 9), 2000).size, 0);
+  assert.equal(unpackPoints('{broken', 1000).size, 0);
+  assert.equal(unpackPoints(null, 1000).size, 0);
 });
