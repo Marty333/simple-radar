@@ -126,7 +126,7 @@ async function fetchLatestTime() {
   return time;
 }
 
-export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onKinds }) {
+export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onFar, onKinds }) {
   let home = [place.lat, place.lon]; // the place being viewed
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -346,10 +346,12 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onKi
     tick();
   }
 
+  const offCenter = () => map.latLngToContainerPoint(home).distanceTo(map.getSize().divideBy(2));
+  map.on('move', () => onFar(offCenter() > FAR_PX)); // also while a finger drags it
   map.on('moveend', () => {
     showKinds();
-    const offset = map.latLngToContainerPoint(home).distanceTo(map.getSize().divideBy(2));
-    onMoved(map.getZoom() !== HOME_ZOOM || offset > MOVED_PX, offset > FAR_PX);
+    onMoved(map.getZoom() !== HOME_ZOOM || offCenter() > MOVED_PX);
+    onFar(offCenter() > FAR_PX);
   });
 
   onPlaying(playing);

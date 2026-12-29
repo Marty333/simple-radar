@@ -205,10 +205,8 @@ function start(home) {
       $('key-snow').hidden = !snow;
       $('key-ice').hidden = !ice;
     },
-    onMoved: (moved, far) => {
-      $('home').classList.toggle('needed', moved);
-      $('here').hidden = !far;
-    },
+    onMoved: moved => { $('home').classList.toggle('needed', moved); },
+    onFar: far => { $('here').hidden = $('crosshair').hidden = !far; },
   });
 
   // Rain or wind: one map, and the same controls for both

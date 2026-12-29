@@ -214,6 +214,17 @@ button { font: inherit; }
 #home.needed, .visiting #home { visibility: visible; }
 #here { position: absolute; left: 0.5rem; bottom: calc(2rem + 40px); box-shadow: var(--shadow); }
 #here::before { display: none; }
+/* Marks the middle of the map, which "Weather here" asks about */
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23fff' stroke-width='5.500' d='M17 4v8M17 22v8M4 17h8M22 17h8'/%3E%3Cpath stroke='%23111' stroke-width='2.500' d='M17 4v8M17 22v8M4 17h8M22 17h8'/%3E%3Ccircle cx='17' cy='17' r='2' fill='%23d5281e' stroke='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
 #map-note {
   position: absolute;
   z-index: 1;
@@ -659,7 +670,11 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 #places-list .go[aria-current]::after { content: "Showing"; margin-left: auto; white-space: nowrap; font-size: 0.9em; font-weight: 400; }
 #places-list .remove { font-weight: 400; }
 #places-list .sure { background: #b3261e; border-color: transparent; color: #fff; font-weight: 700; }
-#add-place, #theme, #places-close { width: 100%; margin-top: 0.6rem; }
+#theme { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+#theme .btn { flex: 1 0 auto; padding-inline: 0.8rem; }
+#theme .btn::before { display: none; }
+#theme [aria-pressed="true"] { background: var(--button-text); border-color: transparent; color: var(--button); }
+#add-place, #places-close { width: 100%; margin-top: 0.6rem; }
 #add-place:disabled { opacity: 0.5; }
 #refresh { display: block; min-height: 48px; margin: 0.5rem auto -0.5rem; border: 0; background: none; color: var(--text); font-size: 0.95rem; text-decoration: underline; opacity: 0.8; }
 #name-form label, #search-form label { font-weight: 600; }
@@ -688,7 +703,7 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 
 /* Adding a place: a hint above, a pin at the map's center, and two buttons below */
 #adding-hint, #adding-controls, #pin { display: none; }
-.adding #top, .adding #controls, .adding #home, .adding #here, .adding #map-note, .adding .round { display: none; }
+.adding #top, .adding #controls, .adding #home, .adding #here, .adding #crosshair, .adding #map-note, .adding .round { display: none; }
 .adding #adding-hint {
   z-index: 1;
   display: block;

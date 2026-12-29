@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=4a69399b18">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=4a69399b18","./js/basemap.js":"./js/basemap.js?v=4a69399b18","./js/chart.js":"./js/chart.js?v=4a69399b18","./js/config.js":"./js/config.js?v=4a69399b18","./js/details.js":"./js/details.js?v=4a69399b18","./js/echoes.js":"./js/echoes.js?v=4a69399b18","./js/future.js":"./js/future.js?v=4a69399b18","./js/grib.js":"./js/grib.js?v=4a69399b18","./js/icons.js":"./js/icons.js?v=4a69399b18","./js/local.js":"./js/local.js?v=4a69399b18","./js/main.js":"./js/main.js?v=4a69399b18","./js/net.js":"./js/net.js?v=4a69399b18","./js/nws.js":"./js/nws.js?v=4a69399b18","./js/online.js":"./js/online.js?v=4a69399b18","./js/outlook.js":"./js/outlook.js?v=4a69399b18","./js/places.js":"./js/places.js?v=4a69399b18","./js/radar.js":"./js/radar.js?v=4a69399b18","./js/search.js":"./js/search.js?v=4a69399b18","./js/shade.js":"./js/shade.js?v=4a69399b18","./js/summary.js":"./js/summary.js?v=4a69399b18","./js/theme.js":"./js/theme.js?v=4a69399b18","./js/tides.js":"./js/tides.js?v=4a69399b18","./js/timeline.js":"./js/timeline.js?v=4a69399b18","./js/update.js":"./js/update.js?v=4a69399b18","./js/visit.js":"./js/visit.js?v=4a69399b18","./js/wind.js":"./js/wind.js?v=4a69399b18","./js/windfield.js":"./js/windfield.js?v=4a69399b18"}}</script>
-  <script src="js/theme.js?v=4a69399b18"></script>
+  <link rel="stylesheet" href="styles.css?v=7f2824c761">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=7f2824c761","./js/basemap.js":"./js/basemap.js?v=7f2824c761","./js/chart.js":"./js/chart.js?v=7f2824c761","./js/config.js":"./js/config.js?v=7f2824c761","./js/details.js":"./js/details.js?v=7f2824c761","./js/echoes.js":"./js/echoes.js?v=7f2824c761","./js/future.js":"./js/future.js?v=7f2824c761","./js/grib.js":"./js/grib.js?v=7f2824c761","./js/icons.js":"./js/icons.js?v=7f2824c761","./js/local.js":"./js/local.js?v=7f2824c761","./js/main.js":"./js/main.js?v=7f2824c761","./js/net.js":"./js/net.js?v=7f2824c761","./js/nws.js":"./js/nws.js?v=7f2824c761","./js/online.js":"./js/online.js?v=7f2824c761","./js/outlook.js":"./js/outlook.js?v=7f2824c761","./js/places.js":"./js/places.js?v=7f2824c761","./js/radar.js":"./js/radar.js?v=7f2824c761","./js/search.js":"./js/search.js?v=7f2824c761","./js/shade.js":"./js/shade.js?v=7f2824c761","./js/summary.js":"./js/summary.js?v=7f2824c761","./js/theme.js":"./js/theme.js?v=7f2824c761","./js/tides.js":"./js/tides.js?v=7f2824c761","./js/timeline.js":"./js/timeline.js?v=7f2824c761","./js/update.js":"./js/update.js?v=7f2824c761","./js/visit.js":"./js/visit.js?v=7f2824c761","./js/wind.js":"./js/wind.js?v=7f2824c761","./js/windfield.js":"./js/windfield.js?v=7f2824c761"}}</script>
+  <script src="js/theme.js?v=7f2824c761"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=4a69399b18"></script>
+  <script type="module" src="js/main.js?v=7f2824c761"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -52,6 +52,7 @@
       <p id="wind-legend" class="legend" aria-hidden="true"></p>
       <div id="pin"></div>
       <p id="map-note" role="status" hidden></p>
+      <div id="crosshair" hidden></div>
       <button id="here" class="btn" type="button">Weather here</button>
       <button id="home" class="btn" type="button">Recenter</button>
       <button id="wind" class="btn round" type="button" aria-label="Show wind" title="Show wind"></button>
@@ -120,6 +121,12 @@
       <ul id="days" class="rows"></ul>
       <p id="details-source"></p>
       <p id="credit">Forecast: National Weather Service. “Less certain” part of the graph: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.</p>
+      <h2 id="theme-title">Colors</h2>
+      <div id="theme" role="group" aria-labelledby="theme-title">
+        <button class="btn" type="button" value="light">Light</button>
+        <button class="btn" type="button" value="dark">Dark</button>
+        <button class="btn" type="button" value="">Match phone</button>
+      </div>
     </div>
     <footer id="details-footer">
       <button id="back" class="btn primary" type="button">Back to Map</button>
@@ -131,7 +138,6 @@
     <h2 id="places-title">Places</h2>
     <ul id="places-list"></ul>
     <button id="add-place" class="btn" type="button">Add a place</button>
-    <button id="theme" class="btn" type="button"></button>
     <button id="places-close" class="btn primary" type="button">Close</button>
     <button id="refresh" type="button"></button>
   </dialog>
