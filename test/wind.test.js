@@ -1,14 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BANDS, COLORS, HOURS, bandOf, estimate, fieldAt, fromVector, gridFor, gridPoints, gridStep, packPoints, parsePoint, pointKey, sample, toVector, unpackPoints } from '../trial/field.js';
+import { hereText } from '../js/wind.js';
+import { BANDS, HOURS, bandOf, estimate, fieldAt, gridFor, gridPoints, gridStep, packPoints, parsePoint, pointKey, sample, toVector, unpackPoints } from '../js/windfield.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
 
-test('a north wind blows south, a west wind blows east, and back again', () => {
+test('a north wind blows south, a west wind blows east', () => {
   const [[nu, nv], [wu, wv]] = [toVector(10, 0), toVector(10, 270)];
   near(nu, 0); near(nv, -10); near(wu, 10); near(wv, 0);
-  const back = fromVector(...toVector(12, 235));
-  near(back.mph, 12); near(back.degrees, 235);
 });
 test('the grid covers the view, and zooming in keeps the points it had', () => {
   const view = { west: -80.3, east: -76.1, south: 34.2, north: 40.9 };
@@ -33,11 +32,8 @@ test('wind is blended between points and between hours, and missing points stay 
   assert.ok(Number.isNaN(sample(fieldAt(grid, points, 0), grid, 0.5, 0.5, [])[0]));
   assert.ok(Number.isNaN(sample(fieldAt(grid, points, 0), grid, 1.5, 0, [])[0]));
 });
-test('every speed has a color', () => {
+test('speeds fall in steps of 10 mph', () => {
   assert.deepEqual([0, 9.9, 10, 39, 40, 90].map(bandOf), [0, 0, 1, 3, 4, 4]);
-  assert.equal(COLORS.length, 61);
-  assert.equal(BANDS.length, 5);
-  assert.ok(COLORS.every(c => c.length === 3 && c.every(v => v >= 0 && v <= 255)));
 });
 
 const steady = value => ({ u: new Float32Array(HOURS).fill(value), v: new Float32Array(HOURS).fill(-value) });
@@ -55,4 +51,9 @@ test('points survive storage, but only within their hour', () => {
   assert.equal(unpackPoints(packPoints(1000, kept, 9), 2000).size, 0);
   assert.equal(unpackPoints('{broken', 1000).size, 0);
   assert.equal(unpackPoints(null, 1000).size, 0);
+});
+test('the bar tells the time only when it is not now', () => {
+  assert.equal(hereText('Now', 26.4, 315, 41), 'Wind NW 26 mph, gusts 41');
+  assert.equal(hereText('Tomorrow 3 PM', 8, 0, 12), 'Tomorrow 3 PM: N 8 mph, gusts 12');
+  assert.equal(hereText('Now', null, null, null), '');
 });

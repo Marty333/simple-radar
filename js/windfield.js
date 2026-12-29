@@ -1,22 +1,9 @@
 // The sums behind the wind map: where to ask for the wind, and the wind between those points.
 export const HOURS = 48;
-export const MAX_MPH = 60;
 
 /** The legend's steps: from this many mph, this color. */
 export const BANDS = [[0, '#3f7fd0'], [10, '#2f9a55'], [20, '#d99a1c'], [30, '#d8502a'], [40, '#8a2a9c']];
 export const bandOf = mph => Math.min(BANDS.length - 1, Math.floor(mph / 10));
-
-// Each color at the middle of its step, blending in between
-const SCALE = [[0, BANDS[0][1]], ...BANDS.map(([from, color]) => [from + 5, color]), [MAX_MPH, BANDS.at(-1)[1]]];
-
-/** Color for each whole mph up to MAX_MPH, as [r, g, b]. */
-export const COLORS = Array.from({ length: MAX_MPH + 1 }, (_, mph) => {
-  const i = Math.min(SCALE.length - 2, SCALE.findLastIndex(([from]) => from <= mph));
-  const [[a, from], [b, to]] = [SCALE[i], SCALE[i + 1]];
-  const parts = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-  const share = (mph - a) / (b - a);
-  return parts(from).map((part, k) => Math.round(part + (parts(to)[k] - part) * share));
-});
 
 const COARSEST = 1;
 const FINEST = 0.25;
@@ -45,10 +32,6 @@ export function gridPoints({ step, west, south, columns, rows }) {
 export function toVector(mph, degrees) {
   const angle = degrees * Math.PI / 180;
   return [-mph * Math.sin(angle), -mph * Math.cos(angle)];
-}
-
-export function fromVector(u, v) {
-  return { mph: Math.hypot(u, v), degrees: (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360 };
 }
 
 /** One place's forecast as { start, u, v }, with an entry per hour. */

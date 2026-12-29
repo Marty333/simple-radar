@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=a275fc143c">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=a275fc143c","./js/basemap.js":"./js/basemap.js?v=a275fc143c","./js/chart.js":"./js/chart.js?v=a275fc143c","./js/config.js":"./js/config.js?v=a275fc143c","./js/details.js":"./js/details.js?v=a275fc143c","./js/icons.js":"./js/icons.js?v=a275fc143c","./js/local.js":"./js/local.js?v=a275fc143c","./js/main.js":"./js/main.js?v=a275fc143c","./js/net.js":"./js/net.js?v=a275fc143c","./js/nws.js":"./js/nws.js?v=a275fc143c","./js/online.js":"./js/online.js?v=a275fc143c","./js/outlook.js":"./js/outlook.js?v=a275fc143c","./js/places.js":"./js/places.js?v=a275fc143c","./js/radar.js":"./js/radar.js?v=a275fc143c","./js/shade.js":"./js/shade.js?v=a275fc143c","./js/summary.js":"./js/summary.js?v=a275fc143c","./js/theme.js":"./js/theme.js?v=a275fc143c","./js/tides.js":"./js/tides.js?v=a275fc143c","./js/timeline.js":"./js/timeline.js?v=a275fc143c","./js/update.js":"./js/update.js?v=a275fc143c"}}</script>
-  <script src="js/theme.js?v=a275fc143c"></script>
+  <link rel="stylesheet" href="styles.css?v=37e6c6a44c">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=37e6c6a44c","./js/basemap.js":"./js/basemap.js?v=37e6c6a44c","./js/chart.js":"./js/chart.js?v=37e6c6a44c","./js/config.js":"./js/config.js?v=37e6c6a44c","./js/details.js":"./js/details.js?v=37e6c6a44c","./js/icons.js":"./js/icons.js?v=37e6c6a44c","./js/local.js":"./js/local.js?v=37e6c6a44c","./js/main.js":"./js/main.js?v=37e6c6a44c","./js/net.js":"./js/net.js?v=37e6c6a44c","./js/nws.js":"./js/nws.js?v=37e6c6a44c","./js/online.js":"./js/online.js?v=37e6c6a44c","./js/outlook.js":"./js/outlook.js?v=37e6c6a44c","./js/places.js":"./js/places.js?v=37e6c6a44c","./js/radar.js":"./js/radar.js?v=37e6c6a44c","./js/shade.js":"./js/shade.js?v=37e6c6a44c","./js/summary.js":"./js/summary.js?v=37e6c6a44c","./js/theme.js":"./js/theme.js?v=37e6c6a44c","./js/tides.js":"./js/tides.js?v=37e6c6a44c","./js/timeline.js":"./js/timeline.js?v=37e6c6a44c","./js/update.js":"./js/update.js?v=37e6c6a44c","./js/wind.js":"./js/wind.js?v=37e6c6a44c","./js/windfield.js":"./js/windfield.js?v=37e6c6a44c"}}</script>
+  <script src="js/theme.js?v=37e6c6a44c"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=a275fc143c"></script>
+  <script type="module" src="js/main.js?v=37e6c6a44c"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -40,6 +40,7 @@
         </span>
         <span class="now"><span class="now-icon"></span><span id="bar-temperature" class="temperature"></span></span>
         <span id="bar-summary"></span>
+        <span id="bar-wind"></span>
         <span class="visually-hidden">See forecast</span>
       </button>
       <button id="next" class="arrow next" type="button" hidden></button>
@@ -47,9 +48,11 @@
     <div id="map-area">
       <div id="map" aria-label="Animated radar map"></div>
       <p id="radar-status" role="status" hidden></p>
-      <p id="legend">Light <span role="img" aria-label="to"></span> Heavy</p>
+      <p id="legend" class="legend">Light <span role="img" aria-label="to"></span> Heavy</p>
+      <p id="wind-legend" class="legend" aria-hidden="true"></p>
       <div id="pin"></div>
       <button id="home" class="btn" type="button">Recenter</button>
+      <button id="wind" class="btn round" type="button" aria-label="Show wind" title="Show wind"></button>
       <button id="places-button" class="btn round" type="button" aria-label="Places" title="Places"></button>
       <button id="theme" class="btn round" type="button"></button>
     </div>
@@ -57,10 +60,15 @@
       <button id="play" class="btn" type="button"></button>
       <div id="timeline">
         <p><span id="frame-time"></span> <span id="age"></span></p>
-        <div id="line">
+        <div id="line" class="line">
           <div id="marks"></div>
-          <div id="dot"></div>
+          <div class="dot"></div>
           <input id="slider" type="range" min="0" max="11" step="1" aria-label="Radar time">
+        </div>
+        <div id="wind-line" class="line">
+          <div id="wind-marks"></div>
+          <div class="dot"></div>
+          <input id="wind-slider" type="range" min="0" max="47" step="1" value="0" aria-label="Wind forecast time">
         </div>
       </div>
       <button id="now" class="btn" type="button">Now</button>

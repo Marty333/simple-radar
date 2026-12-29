@@ -115,11 +115,13 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   let firstLoad = true;
   let loadingSince = 0;
   let slots = []; // the times on the timeline
+  let asleep = false; // while the wind is shown instead
 
   const readyTimes = () => [...frames].filter(([, f]) => f.ready).map(([t]) => t).sort((a, b) => a - b);
 
   /** Tells the timeline which picture is showing. */
   function report() {
+    if (asleep) return;
     onFrame({ time: shown, times: slots, ready: new Set(readyTimes()), playing });
   }
 
@@ -146,6 +148,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   }
 
   function updateStatus() {
+    if (asleep) return;
     const loading = isLoading();
     const newest = Math.max(...[...frames].filter(([, f]) => f.loaded).map(([t]) => t));
     if (newest === -Infinity) onStatus(failed ? 'Radar unavailable. Still trying.' : 'Loading radar…');
@@ -155,7 +158,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   function tick() {
     clearTimeout(timer);
-    if (document.hidden) return;
+    if (document.hidden || asleep) return;
     updateStatus();
     const ready = readyTimes();
     if (playing && ready.length) show(nextTime(ready, shown ?? Infinity));
@@ -191,7 +194,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
         }
       });
       frames.set(time, frame);
-      layer.addTo(map);
+      if (!asleep) layer.addTo(map); // else once it wakes
     });
   }
 
@@ -236,7 +239,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
 
   function setPlaying(value) {
     playing = value;
-    onPlaying(playing);
+    if (!asleep) onPlaying(playing);
     tick();
   }
 
@@ -249,7 +252,21 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved }) {
   tick();
 
   return {
+    map,
     refresh,
+    /** Asleep, it neither animates nor loads anything. Its pictures come back from the browser's cache. */
+    sleep(value) {
+      if (value === asleep) return;
+      asleep = value;
+      for (const frame of frames.values()) {
+        if (asleep) {
+          frame.ready = false;
+          frame.layer.remove();
+        } else frame.layer.addTo(map);
+      }
+      if (!asleep) onPlaying(playing);
+      tick();
+    },
     resume: tick,
     toggle: () => setPlaying(!playing),
     /** Stops on one picture, by default the newest. */

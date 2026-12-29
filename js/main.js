@@ -7,6 +7,7 @@ import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 import { setupTimeline } from './timeline.js';
 import { setupUpdates } from './update.js';
+import { createWind } from './wind.js';
 
 const RADAR_MS = 5 * 60_000;
 const CONDITIONS_MS = 10 * 60_000;
@@ -14,6 +15,7 @@ const ALERTS_MS = 2 * 60_000;
 const SETTLE_MS = 4000; // time to refresh after a return before calling anything old
 const FORECAST_MS = 30 * 60_000;
 const RETRY_MS = 30_000;
+const BACK_TO_RADAR_MS = 10 * 60_000; // away for longer than this, the app opens on the radar again
 const $ = id => document.getElementById(id);
 
 // A setup link opened while the app is already open only changes the hash.
@@ -71,7 +73,10 @@ function start(home) {
     if (!forecasts.has(place)) {
       const isActive = () => places[current] === place;
       const weather = createWeather(place, data => {
-        if (isActive()) render(data);
+        if (isActive()) {
+          render(data);
+          wind.relabel();
+        }
         showNotices();
       });
       const alerts = createAlerts(place, showNotices);
@@ -120,6 +125,7 @@ function start(home) {
 
   function showPlace() {
     const place = places[current];
+    wind.setPlace(place);
     $('bar-name').textContent = $('details-name').textContent = place.name;
     for (const arrow of arrows) {
       const forward = arrow.classList.contains('next');
@@ -152,22 +158,44 @@ function start(home) {
     if (places.length > 1) select((current + by + places.length) % places.length);
   }
 
+  const zoneOf = () => forecasts.get(places[current])?.weather.data.timeZone;
+  function showStatus(text) {
+    if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
+    $('radar-status').hidden = !text;
+  }
+  function showPlaying(playing) {
+    $('play').ariaLabel = $('play').title = playing ? 'Pause' : 'Play';
+    $('play').classList.toggle('paused', !playing);
+  }
   const drawTimeline = setupTimeline(time => radar.stopAt(time));
   const radar = createRadar(home, {
-    onFrame: frame => drawTimeline(frame, forecasts.get(places[current])?.weather.data.timeZone),
-    onStatus: text => {
-      if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
-      $('radar-status').hidden = !text;
-    },
-    onPlaying: playing => {
-      $('play').ariaLabel = $('play').title = playing ? 'Pause' : 'Play';
-      $('play').classList.toggle('paused', !playing);
-    },
+    onFrame: frame => drawTimeline(frame, zoneOf()),
+    onStatus: showStatus,
+    onPlaying: showPlaying,
     onMoved: moved => { $('home').classList.toggle('needed', moved); },
   });
 
-  $('play').addEventListener('click', radar.toggle);
-  $('now').addEventListener('click', () => radar.stopAt());
+  // Rain or wind: one map, and the same controls for both
+  const wind = createWind(radar.map, { onStatus: showStatus, onPlaying: showPlaying, timeZone: zoneOf });
+  let checkRadar = () => {};
+  function showWind(on) {
+    if (on === wind.isOn()) return;
+    $('app').classList.toggle('windy', on);
+    $('wind').ariaLabel = $('wind').title = on ? 'Show rain' : 'Show wind';
+    showStatus('');
+    if (on) {
+      radar.sleep(true);
+      wind.show(true);
+    } else {
+      wind.show(false);
+      radar.sleep(false);
+      checkRadar();
+    }
+  }
+  $('wind').addEventListener('click', () => showWind(!wind.isOn()));
+
+  $('play').addEventListener('click', () => (wind.isOn() ? wind : radar).toggle());
+  $('now').addEventListener('click', () => (wind.isOn() ? wind.goToNow() : radar.stopAt()));
   $('home').addEventListener('click', radar.goHome);
   new ResizeObserver(radar.resized).observe($('map'));
 
@@ -194,13 +222,18 @@ function start(home) {
       } else select(0);
     },
     mapCenter: radar.center,
-    choosing: radar.choosing,
+    choosing(on) {
+      if (on) showWind(false);
+      radar.choosing(on);
+    },
     recenter: radar.goHome,
   });
   showPlace();
 
+  let left = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden) { left = Date.now(); return; }
+    if (Date.now() - left > BACK_TO_RADAR_MS) showWind(false);
     radar.resume();
     render(forecastFor(places[current]).weather.data);
     settle();
@@ -213,5 +246,5 @@ function start(home) {
   setInterval(() => { if (!document.hidden) showNotices(); }, 60_000); // alerts end, data grows old
   settle();
 
-  keepFresh(radar.refresh, RADAR_MS);
+  checkRadar = keepFresh(radar.refresh, RADAR_MS, () => !wind.isOn());
 }
