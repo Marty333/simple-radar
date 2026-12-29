@@ -30,6 +30,7 @@ export function createFuture(onChange) {
   const loading = new Map(); // time -> promise
   let types = null; // { forecast, time }
   let wanted = null; // the time being looked at
+  let retry = 0;
 
   function ask(job) {
     if (!worker) {
@@ -104,6 +105,7 @@ export function createFuture(onChange) {
     problem: time => failed.has(time) && !kept.has(time),
     /** What is falling where at present, renewed each hour. A failure only means no snow colors. */
     async refreshTypes() {
+      clearTimeout(retry);
       const now = Date.now();
       for (const time of kept.keys()) if (time < now) kept.delete(time);
       const time = Math.round(now / HOUR) * HOUR;
@@ -111,7 +113,10 @@ export function createFuture(onChange) {
       try {
         types = { time, forecast: await fetchFor(time, false) };
         onChange();
-      } catch { if (types && now - types.time > 2 * HOUR) types = null; }
+      } catch {
+        if (types && now - types.time > 2 * HOUR) types = null;
+        retry = setTimeout(() => { if (!document.hidden) this.refreshTypes(); }, RETRY_MS); // the radar's next round is minutes away
+      }
     },
     types: () => types?.forecast ?? null,
   };

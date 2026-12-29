@@ -39,16 +39,42 @@ const ICE_COLORS = ramp([[10, '#fcbcd8'], [20, '#f77fb3'], [30, '#ea3f8d'], [40,
 
 const SHOWN = Uint8Array.from({ length: LEVELS }, (_, i) => (i >= levelOf(5) && !isFaint(PALETTE[i * 3], PALETTE[i * 3 + 1], PALETTE[i * 3 + 2]) ? 1 : 0));
 
+const ODD = 255; // no level is this high in practice
+const CLOSE = 12; // per color
+const MOST_ODD = 0.02;
+
+/**
+ * The level whose color is nearest, or ODD if none is near. Browsers may alter colors a little when
+ * a page reads them, for a screen's sake or to hinder tracking, so they can't be trusted to match exactly.
+ */
+function nearestLevel(color) {
+  let level = LEVEL_BY_COLOR.get(color);
+  if (level !== undefined) return level;
+  const parts = [color >> 16, (color >> 8) & 255, color & 255];
+  let least = Infinity;
+  for (let i = 0; i < LEVELS; i++) {
+    const apart = parts.map((part, k) => Math.abs(part - PALETTE[i * 3 + k]));
+    const sum = apart[0] + apart[1] + apart[2];
+    if (sum < least && Math.max(...apart) <= CLOSE) [level, least] = [i, sum];
+  }
+  level ??= ODD;
+  LEVEL_BY_COLOR.set(color, level); // the same few turn up again and again
+  return level;
+}
+
 /** Levels for a tile's pixels, 0 where nothing is drawn; null if the colors aren't the known ones. */
 export function readLevels(pixels) {
   const levels = new Uint8Array(pixels.length / 4);
+  let drawn = 0;
+  let odd = 0;
   for (let i = 0, p = 0; i < levels.length; i++, p += 4) {
-    if (!pixels[p + 3]) continue;
-    const level = LEVEL_BY_COLOR.get((pixels[p] << 16) | (pixels[p + 1] << 8) | pixels[p + 2]);
-    if (level === undefined) return null;
-    levels[i] = level;
+    if (pixels[p + 3] < 128) continue;
+    drawn++;
+    const level = nearestLevel((pixels[p] << 16) | (pixels[p + 1] << 8) | pixels[p + 2]);
+    if (level === ODD) odd++;
+    else levels[i] = level;
   }
-  return levels;
+  return odd > drawn * MOST_ODD ? null : levels;
 }
 
 /** Grid columns and rows for latitudes and longitudes (a Lambert map, as HRRR uses). */

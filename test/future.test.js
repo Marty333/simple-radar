@@ -57,7 +57,14 @@ test('predicted rain has the same colors as measured rain', () => {
 });
 test('reads strengths from colors, and gives up on unknown ones', () => {
   assert.deepEqual([...readLevels(new Uint8ClampedArray([11, 132, 14, 255, 0, 0, 0, 0]))], [levelOf(30), 0]);
-  assert.equal(readLevels(new Uint8ClampedArray([1, 2, 3, 255])), null);
+  assert.equal(readLevels(new Uint8ClampedArray([1, 200, 150, 255])), null);
+});
+test('slightly altered colors still count, and a stray one does not spoil a picture', () => {
+  assert.ok(Math.abs(readLevels(new Uint8ClampedArray([12, 131, 15, 255]))[0] - levelOf(30)) <= 1);
+  const pixels = new Uint8ClampedArray(400).map((_, i) => [11, 132, 14, 255][i % 4]);
+  pixels.set([1, 200, 150, 255]);
+  const levels = readLevels(pixels);
+  assert.deepEqual([levels[0], levels[1]], [0, levelOf(30)]);
 });
 test('the legend hears of snow and ice only where they are', () => {
   const view = { south: 38, north: 41, west: -100, east: -96 };
