@@ -11,7 +11,7 @@
     root.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#15191e' : '#ffffff';
     const button = document.getElementById('theme');
-    if (button) button.ariaLabel = button.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    if (button) button.textContent = theme === 'dark' ? 'Switch to light' : 'Switch to dark';
   }
 
   apply();

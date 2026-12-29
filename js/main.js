@@ -7,6 +7,7 @@ import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 import { setupTimeline } from './timeline.js';
 import { setupUpdates } from './update.js';
+import { setupVisits } from './visit.js';
 import { createWind } from './wind.js';
 
 const RADAR_MS = 5 * 60_000;
@@ -22,7 +23,7 @@ const $ = id => document.getElementById(id);
 // A setup link opened while the app is already open only changes the hash.
 addEventListener('hashchange', () => location.reload());
 
-setupUpdates(() => Boolean(document.querySelector('dialog[open], .adding')));
+setupUpdates(() => Boolean(document.querySelector('dialog[open], .adding, .visiting')));
 $('boot').hidden = true;
 const { place, badLink } = loadPlace();
 if (place) start(place);
@@ -66,14 +67,17 @@ function start(home) {
 
   const places = [home, ...loadFavorites()];
   let current = 0; // always opens at home
+  let visited = null; // a place that isn't saved, shown instead
+  const viewing = () => visited ?? places[current];
   const arrows = document.querySelectorAll('.arrow'); // on the location bar and on the forecast
   const forecasts = new Map(); // place -> { weather, alerts, checks }, so going back is instant
   let settled = false;
 
   function forecastFor(place) {
     if (!forecasts.has(place)) {
-      const isActive = () => places[current] === place;
+      const isActive = () => viewing() === place;
       const weather = createWeather(place, data => {
+        if (place === visited) settleVisit(place, data);
         if (isActive()) {
           render(data);
           wind.relabel();
@@ -96,7 +100,7 @@ function start(home) {
   /** Alerts for the place being viewed, and always for home; then anything that isn't working. */
   function showNotices() {
     const now = Date.now();
-    const viewed = places[current];
+    const viewed = viewing();
     const watched = [...new Set([home, viewed])].filter(p => forecasts.has(p));
     const states = watched.map(p => ({ place: p, ...forecasts.get(p).alerts.state(now) }));
     const byId = new Map(); // one alert can cover both places
@@ -126,18 +130,18 @@ function start(home) {
   }
 
   function showPlace() {
-    const place = places[current];
+    const place = viewing();
     wind.setPlace(place);
     $('bar-name').textContent = $('details-name').textContent = place.name;
     for (const arrow of arrows) {
       const forward = arrow.classList.contains('next');
-      arrow.hidden = places.length < 2;
+      arrow.hidden = places.length < 2 || Boolean(visited);
       arrow.ariaLabel = forward ? `Next place, ${places[(current + 1) % places.length].name}`
         : `Previous place, ${places.at(current - 1).name}`;
     }
     // One dot per place; the first is home
     for (const row of document.querySelectorAll('.place-dots')) {
-      row.replaceChildren(...places.length < 2 ? [] : places.map((_, i) => {
+      row.replaceChildren(...places.length < 2 || visited ? [] : places.map((_, i) => {
         const dot = document.createElement('i');
         if (i === current) dot.className = 'here';
         return dot;
@@ -150,17 +154,38 @@ function start(home) {
     checks.forEach(check => check());
   }
 
+  function setVisited(place) {
+    if (visited) forecasts.delete(visited);
+    visited = place;
+    $('app').classList.toggle('visiting', Boolean(place));
+    $('home').textContent = place ? 'Home' : 'Recenter';
+  }
+
+  /** Once the weather service knows the spot: its town's name, or that it has no forecast there. */
+  function settleVisit(place, { town, nowhere }) {
+    if (nowhere) {
+      select(current);
+      visits.note('There is no forecast for that spot.');
+    } else if (town && place.name !== town) {
+      place.name = $('bar-name').textContent = $('details-name').textContent = town;
+      radar.rename(town);
+    }
+  }
+
   function select(i) {
+    visits.cancel();
+    setVisited(null);
     current = i;
     radar.setPlace(places[current]);
     showPlace();
   }
 
   function step(by) {
-    if (places.length > 1) select((current + by + places.length) % places.length);
+    if (visited) select(current); // back to the last saved place
+    else if (places.length > 1) select((current + by + places.length) % places.length);
   }
 
-  const zoneOf = () => forecasts.get(places[current])?.weather.data.timeZone;
+  const zoneOf = () => forecasts.get(viewing())?.weather.data.timeZone;
   function showStatus(text) {
     $('radar-status').classList.toggle('predicted', text === 'Predicted');
     if ($('radar-status').textContent !== text) $('radar-status').textContent = text;
@@ -180,7 +205,10 @@ function start(home) {
       $('key-snow').hidden = !snow;
       $('key-ice').hidden = !ice;
     },
-    onMoved: moved => { $('home').classList.toggle('needed', moved); },
+    onMoved: (moved, far) => {
+      $('home').classList.toggle('needed', moved);
+      $('here').hidden = !far;
+    },
   });
 
   // Rain or wind: one map, and the same controls for both
@@ -204,7 +232,20 @@ function start(home) {
 
   $('play').addEventListener('click', () => (wind.isOn() ? wind : radar).toggle());
   $('now').addEventListener('click', () => (wind.isOn() ? wind.goToNow() : radar.stopAt()));
-  $('home').addEventListener('click', radar.goHome);
+  $('home').addEventListener('click', () => {
+    visits.cancel();
+    if (visited) select(0);
+    radar.goHome();
+  });
+  $('here').hidden = true;
+  const visits = setupVisits({
+    mapCenter: radar.center,
+    visit(place, spot) {
+      setVisited(place);
+      radar.setPlace(place, { spot, stay: !spot });
+      showPlace();
+    },
+  });
   new ResizeObserver(radar.resized).observe($('map'));
 
   for (const arrow of arrows) onTap(arrow, () => step(arrow.classList.contains('next') ? 1 : -1));
@@ -212,7 +253,7 @@ function start(home) {
   onTap($('alert-banner'), () => { details.show(); expandTop(); });
   setupPlaces({
     places: () => places,
-    current: () => current,
+    current: () => (visited ? -1 : current),
     select,
     add(place) {
       places.push(place);
@@ -224,13 +265,15 @@ function start(home) {
       forecasts.delete(places[i]);
       places.splice(i, 1);
       saveFavorites(places.slice(1));
-      if (places.includes(viewed)) {
+      if (visited) current = Math.max(0, places.indexOf(viewed));
+      else if (places.includes(viewed)) {
         current = places.indexOf(viewed);
         showPlace();
       } else select(0);
     },
     mapCenter: radar.center,
     choosing(on) {
+      visits.cancel();
       if (on) showWind(false);
       radar.choosing(on);
     },
@@ -241,9 +284,12 @@ function start(home) {
   let left = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { left = Date.now(); return; }
-    if (Date.now() - left > BACK_TO_RADAR_MS) showWind(false);
+    if (Date.now() - left > BACK_TO_RADAR_MS) {
+      showWind(false);
+      if (visited) select(0);
+    }
     radar.resume();
-    render(forecastFor(places[current]).weather.data);
+    render(forecastFor(viewing()).weather.data);
     settle();
     showNotices();
   });

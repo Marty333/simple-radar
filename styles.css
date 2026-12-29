@@ -211,7 +211,25 @@ button { font: inherit; }
 
 /* Only there when the map has been moved */
 #home { position: absolute; right: 0.5rem; bottom: calc(2rem + 244px); visibility: hidden; box-shadow: var(--shadow); }
-#home.needed { visibility: visible; }
+#home.needed, .visiting #home { visibility: visible; }
+#here { position: absolute; left: 0.5rem; bottom: calc(2rem + 40px); box-shadow: var(--shadow); }
+#here::before { display: none; }
+#map-note {
+  position: absolute;
+  z-index: 1;
+  top: 4rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  transform: translateX(-50%);
+  background: #15191e;
+  color: #fff;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
 
 .round {
   position: absolute;
@@ -227,7 +245,7 @@ button { font: inherit; }
 /* Big circles for big fingers, and the touch area is larger still */
 .btn.round::before { width: 1.9rem; height: 1.9rem; }
 .round::after { content: ""; position: absolute; inset: -7px; }
-#theme { bottom: 2rem; }
+#locate { bottom: 2rem; }
 #places-button { bottom: calc(2rem + 80px); }
 #wind { bottom: calc(2rem + 160px); }
 
@@ -246,8 +264,7 @@ button { font: inherit; }
 #places-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z'/%3E%3C/svg%3E"); }
 #wind { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' d='M2.500 9H13a3 3 0 1 0-2.900-3.800M2.500 13.500H18.500a3 3 0 1 1-2.900 3.800M2.500 18H10'/%3E%3C/svg%3E"); }
 .windy #wind { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.200C9 6.800 5.500 10.800 5.500 15a6.500 6.500 0 0 0 13 0c0-4.200-3.500-8.200-6.500-12.800z'/%3E%3C/svg%3E"); }
-#theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.5A8.5 8.5 0 0 1 9.5 3.500a9 9 0 1 0 11 11z'/%3E%3C/svg%3E"); }
-[data-theme="dark"] #theme { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4'/%3E%3C/svg%3E"); }
+#locate { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3.6'/%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1.500V5M12 19v3.500M1.500 12H5M19 12h3.500'/%3E%3C/svg%3E"); }
 
 /* Very large text: timeline on its own line, shorter legend */
 @container (max-width: 17em) {
@@ -590,13 +607,13 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   .now-icon .icon { width: 2.2rem; height: 2.2rem; }
   .arrow:not([hidden]) ~ #bar .temperature { font-size: 2.2rem; }
   #bar-text { display: none; } /* still shown in Details */
-  #theme { bottom: 3.5rem; }
+  #locate { bottom: 3.5rem; }
   #places-button { bottom: calc(3.5rem + 80px); }
   #wind { bottom: calc(3.5rem + 160px); }
 }
 /* Very large text and an alert leave little map: two buttons high, not three */
 @container map-area (max-height: 340px) {
-  #theme { bottom: 2rem; }
+  #locate { bottom: 2rem; }
   #places-button { bottom: calc(2rem + 80px); }
   #wind { right: calc(0.5rem + 80px); bottom: 2rem; }
   #home { right: calc(0.5rem + 80px); bottom: calc(2rem + 70px); }
@@ -608,6 +625,16 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   .row .degrees, .row .what, .row .chance { grid-column: 1 / -1; justify-content: flex-start; }
   #details-main .now-icon .icon { width: 2.2rem; height: 2.2rem; }
   #details-header .arrow ~ div .temperature { font-size: 2.2rem !important; }
+}
+
+/* Away from the saved places: Home is always there, clear of the town's name in the middle */
+.visiting #home { right: auto; left: 0.5rem; bottom: calc(2rem + 40px); }
+.visiting #here { bottom: calc(2rem + 106px); }
+@container (max-width: 17em) {
+  #here { padding: 0.2rem 0.7rem; bottom: 3.5rem; font-size: 0.8rem; }
+  .visiting #home { padding: 0.2rem 0.7rem; bottom: 3.5rem; font-size: 0.8rem; }
+  .visiting #here { bottom: calc(3.5rem + 66px); }
+  #map-note { top: 0.5rem; font-size: 0.8rem; }
 }
 
 /* Places */
@@ -632,11 +659,19 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 #places-list .go[aria-current]::after { content: "Showing"; margin-left: auto; white-space: nowrap; font-size: 0.9em; font-weight: 400; }
 #places-list .remove { font-weight: 400; }
 #places-list .sure { background: #b3261e; border-color: transparent; color: #fff; font-weight: 700; }
-#add-place, #places-close { width: 100%; margin-top: 0.6rem; }
+#add-place, #theme, #places-close { width: 100%; margin-top: 0.6rem; }
 #add-place:disabled { opacity: 0.5; }
 #refresh { display: block; min-height: 48px; margin: 0.5rem auto -0.5rem; border: 0; background: none; color: var(--text); font-size: 0.95rem; text-decoration: underline; opacity: 0.8; }
-#name-form label { font-weight: 600; }
-#place-name {
+#name-form label, #search-form label { font-weight: 600; }
+#search-dialog { margin-top: 0.75rem; } /* clear of the keyboard */
+#search-results { margin: 0 0 0.75rem; padding: 0; list-style: none; }
+#search-results:empty { margin: 0; }
+#search-results .go { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 0 0.5rem; margin-bottom: 0.5rem; text-align: left; overflow-wrap: anywhere; }
+#search-results small { font-size: 0.95em; font-weight: 400; }
+#search-status { margin: -0.25rem 0 1rem; }
+#search-credit { margin: 0.75rem 0 -0.25rem; font-size: 0.85rem; opacity: 0.8; }
+#search-credit a { color: inherit; }
+#place-name, #search-text {
   width: 100%;
   min-height: 56px;
   margin: 0.25rem 0 1rem;
@@ -653,7 +688,7 @@ dialog .btn::before, #adding-controls .btn::before { display: none; }
 
 /* Adding a place: a hint above, a pin at the map's center, and two buttons below */
 #adding-hint, #adding-controls, #pin { display: none; }
-.adding #top, .adding #controls, .adding #home, .adding .round { display: none; }
+.adding #top, .adding #controls, .adding #home, .adding #here, .adding #map-note, .adding .round { display: none; }
 .adding #adding-hint {
   z-index: 1;
   display: block;

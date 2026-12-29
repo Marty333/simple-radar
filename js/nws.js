@@ -137,7 +137,7 @@ export async function nearestTown(lat, lon) {
 }
 
 export function createWeather(place, onChange) {
-  const data = { observation: null, readings: [], rain: null, hours: null, outlook: null, tides: null, days: null, timeZone: undefined, tried: { conditions: false, forecast: false },
+  const data = { observation: null, readings: [], rain: null, hours: null, outlook: null, tides: null, days: null, timeZone: undefined, town: '', nowhere: false, tried: { conditions: false, forecast: false },
     failed: { conditions: false, forecast: false }, updated: { conditions: null, forecast: null } };
   let pointRequest = null;
   let stations = null;
@@ -146,12 +146,19 @@ export function createWeather(place, onChange) {
   let outlookDue = 0;
 
   function point() {
-    pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`)
+    const outside = error => error.message === 'HTTP 404'; // Canada, Mexico or far out at sea
+    pointRequest ??= getJson(`https://api.weather.gov/points/${place.lat},${place.lon}`, 2, 25_000, outside)
       .then(json => {
         data.timeZone = json.properties.timeZone;
+        data.town = json.properties.relativeLocation?.properties.city ?? '';
+        onChange(data);
         return json.properties;
       })
-      .catch(error => { pointRequest = null; throw error; });
+      .catch(error => {
+        pointRequest = null;
+        data.nowhere = outside(error);
+        throw error;
+      });
     return pointRequest;
   }
 

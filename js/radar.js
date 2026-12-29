@@ -14,6 +14,7 @@ const RETRY_DELAYS = [2000, 6000];
 const HOME_ZOOM = 8;
 const MAX_ZOOM = 10;
 const STREET_ZOOM = 14; // while choosing a spot
+const FAR_PX = 80; // from here on, the weather may differ
 const MOVED_PX = 30; // how far off center counts as moved
 const LOADING_NOTICE_MS = 600; // don't flash a message for quick loads
 
@@ -348,7 +349,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onKi
   map.on('moveend', () => {
     showKinds();
     const offset = map.latLngToContainerPoint(home).distanceTo(map.getSize().divideBy(2));
-    onMoved(map.getZoom() !== HOME_ZOOM || offset > MOVED_PX);
+    onMoved(map.getZoom() !== HOME_ZOOM || offset > MOVED_PX, offset > FAR_PX);
   });
 
   onPlaying(playing);
@@ -391,13 +392,19 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onKi
       if (!on && map.getZoom() > MAX_ZOOM) map.setZoom(MAX_ZOOM, { animate: false });
       map.setMaxZoom(on ? STREET_ZOOM : MAX_ZOOM);
     },
-    setPlace(next) {
-      home = [next.lat, next.lon];
+    /** `spot` is the phone's exact location, if that is what is shown. With `stay`, the map keeps its view. */
+    setPlace(next, { spot = null, stay = false } = {}) {
+      home = spot ?? [next.lat, next.lon];
       label.textContent = next.name;
       outline.setLatLng(home);
+      marker.setStyle(spot ? { color: '#fff', fillColor: '#1a73e8' } : { color: '#111', fillColor: '#fff' });
       marker.setLatLng(home).getTooltip().update();
       map.stop();
-      map.setView(home, HOME_ZOOM, { animate: false });
+      map.setView(home, stay ? map.getZoom() : HOME_ZOOM, { animate: false });
+    },
+    rename(name) {
+      label.textContent = name;
+      marker.getTooltip().update();
     },
     goHome() {
       map.stop();

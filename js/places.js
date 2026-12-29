@@ -1,10 +1,11 @@
-// The Places list, and adding a place by moving the map under a pin.
+// The Places list, and adding a place by its name or by moving the map under a pin.
 import { nearestTown } from './nws.js';
 import { makePlace, MAX_FAVORITES } from './config.js';
+import { setupSearch } from './search.js';
 
 const $ = id => document.getElementById(id);
 
-/** `app` supplies places(), current(), select(i), add(place), remove(i), mapCenter(), choosing(on) and recenter(). */
+/** `app` supplies places(), current() (-1 if none of them is showing), select(i), add(place), remove(i), mapCenter(), choosing(on) and recenter(). */
 export function setupPlaces(app) {
   let watcher = null;
 
@@ -60,7 +61,8 @@ export function setupPlaces(app) {
 
   $('places-button').addEventListener('click', () => { list(); $('places').showModal(); });
   $('places-close').addEventListener('click', () => $('places').close());
-  $('add-place').addEventListener('click', () => { $('places').close(); setAdding(true); });
+  const openSearch = setupSearch({ onPick: app.add, onMap: () => setAdding(true) });
+  $('add-place').addEventListener('click', () => { $('places').close(); openSearch(); });
   $('adding-cancel').addEventListener('click', cancel);
 
   let lookup = 0;
