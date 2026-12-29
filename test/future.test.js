@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frozenIn, levelOf, paintMeasured, paintPredicted, projection, readLevels, TILE, tilePlace } from '../js/echoes.js';
 import { futureTimes, runsFor } from '../js/future.js';
-import { findField, ICE, mergeTypes, NONE, RAIN, SNOW, spreadTypes } from '../js/grib.js';
+import { findField, ICE, mergeTypes, NONE, RAIN, smoothTypes, SNOW, spreadTypes } from '../js/grib.js';
 
 const at = text => Date.parse(`2026-12-29T${text}:00Z`);
 const grid = { columns: 1799, rows: 1059, lat: 21.138123, lon: -122.719528, middle: -97.5, cell: 3000, parallel: 38.5 }; // HRRR's
@@ -31,6 +31,20 @@ test('a tile knows its place', () => {
 });
 test('ice wins over snow, and snow over rain', () => {
   assert.deepEqual([...mergeTypes({ rain: [1, 1, 1, 0], snow: [0, 1, 1, 0], sleet: [0, 0, 1, 0], freezing: [0, 0, 0, 0] })], [RAIN, SNOW, ICE, NONE]);
+});
+test('smoothing takes the commonest type nearby, counted the slow way too', () => {
+  const [columns, rows, reach] = [23, 17, 3];
+  let seed = 7;
+  const types = Uint8Array.from({ length: columns * rows }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) >> 16 & 3);
+  const slow = types.map((type, i) => {
+    if (!type) return NONE;
+    const n = [0, 0, 0, 0];
+    types.forEach((other, j) => {
+      if (Math.abs(j % columns - i % columns) <= reach && Math.abs(Math.floor(j / columns) - Math.floor(i / columns)) <= reach) n[other]++;
+    });
+    return n[SNOW] >= n[RAIN] && n[SNOW] >= n[ICE] ? SNOW : n[ICE] > n[RAIN] ? ICE : RAIN;
+  });
+  assert.deepEqual(smoothTypes(types, columns, rows, reach), slow);
 });
 test('dry cells take the nearest type, but not from far away', () => {
   const types = new Uint8Array(40 * 4);

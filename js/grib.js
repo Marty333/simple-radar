@@ -2,6 +2,7 @@
 // anything: future.js starts it, and the tests import it.
 const ARCHIVE = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com';
 const TIMEOUT = 30_000;
+const SMOOTH = 3; // cells of 3 km each way, so about 10 miles
 const COARSE = 4; // cells of 3 km
 const SPREAD = 6; // coarse cells, about 45 miles
 
@@ -95,6 +96,35 @@ export function mergeTypes({ rain, snow, sleet, freezing }) {
   return types;
 }
 
+/**
+ * Gives each cell with precipitation the commonest type around it. Near freezing the model's types
+ * change from cell to cell, which it can't really know, and which hides the snow line.
+ */
+export function smoothTypes(types, columns, rows, reach = SMOOTH) {
+  const out = new Uint8Array(types.length);
+  const below = [RAIN, SNOW, ICE].map(() => new Uint8Array(columns)); // per column, within reach of the row
+  const count = (row, step) => {
+    if (row < 0 || row >= rows) return;
+    for (let x = 0, i = row * columns; x < columns; x++, i++) if (types[i]) below[types[i] - 1][x] += step;
+  };
+  for (let row = 0; row < reach; row++) count(row, 1);
+  for (let y = 0; y < rows; y++) {
+    count(y + reach, 1);
+    count(y - reach - 1, -1);
+    const sums = [0, 0, 0];
+    for (let x = -reach; x < columns; x++) {
+      for (let k = 0; k < 3; k++) {
+        if (x + reach < columns) sums[k] += below[k][x + reach];
+        if (x - reach - 1 >= 0) sums[k] -= below[k][x - reach - 1];
+      }
+      if (x < 0 || !types[y * columns + x]) continue;
+      const [rain, snow, ice] = sums;
+      out[y * columns + x] = snow >= rain && snow >= ice ? SNOW : ice > rain ? ICE : RAIN;
+    }
+  }
+  return out;
+}
+
 /** Gives cells without precipitation the type nearest to them, since real rain never falls exactly where predicted. */
 export function spreadTypes(types, columns, rows, coarse = COARSE, reach = SPREAD) {
   const wide = Math.ceil(columns / coarse);
@@ -163,7 +193,7 @@ async function load({ run, hour, echoes }) {
     grid = message.grid;
     flags[kind] = message.values.map(value => (message.scale(value) >= 0.5 ? 1 : 0));
   }
-  const types = spreadTypes(mergeTypes(flags), grid.columns, grid.rows);
+  const types = spreadTypes(smoothTypes(mergeTypes(flags), grid.columns, grid.rows), grid.columns, grid.rows);
   if (!echoBytes) return { grid, types, echoes: null };
   const { values, scale } = decode(echoBytes);
   return { grid, types, echoes: Uint8Array.from(values, value => Math.max(0, Math.min(255, Math.round(scale(value) * PER_DBZ)))) };
