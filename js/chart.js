@@ -3,7 +3,7 @@ import { clock, precipitationKind } from './summary.js';
 const NS = 'http://www.w3.org/2000/svg';
 const PLOT_HEIGHT = 92;
 const LINE_SHARE = 0.85; // the temperature line runs over the rain, but stays off the floor
-const FELL_HEIGHT = 16;
+const FELL_HEIGHT = 11;
 const FREEZING = 32;
 const NEAR_FREEZING = 8;
 const FLAKE = 'M0-6V6M-5.200-3L5.200 3M-5.200 3L5.200-3';
@@ -253,20 +253,28 @@ export function weekChart(past, hours, timeZone, now, hourWidth, fontSize) {
     spots.some(spot => label(at, spot, text)); // may lie over the temperature line
   }
 
-  // Words on the graph itself, once a day wherever there is room, so the key stays short
-  const daily = (text, y, from, className) => {
+  // Words on the graph itself, so the key stays short. Each day offers its first free spot, trying the heights in turn
+  const write = (text, heights, from, once) => {
     const half = halfWidth(text) * 0.6; // small, narrow letters
     let start = 0;
     for (const { count } of spans) {
-      const last = (start + count) * hourWidth - half;
-      for (let at = Math.max(start * hourWidth, from) + half + 6; at < last; at += hourWidth) {
-        if (!lineCrosses(at, y, half) && Math.abs(at - nowX) > half + 4 && label(at, y, text, className, half)) break;
-      }
+      const first = Math.max(start * hourWidth, from) + half + 6;
       start += count;
+      const last = start * hourWidth - half;
+      const written = heights.some(y => {
+        for (let at = first; at < last; at += hourWidth) {
+          if (!lineCrosses(at, y, half) && Math.abs(at - nowX) > half + 4 && label(at, y, text, 'note', half)) return true;
+        }
+        return false;
+      });
+      if (written && once) return;
     }
   };
-  if (extras.freezing) daily('Freezing', temperatureY(FREEZING) - 4, 0, 'note');
-  if (certain >= 0) daily('Less certain', fontSize * 0.9, doubtX, 'note');
+  if (extras.freezing) {
+    const y = temperatureY(FREEZING);
+    write('Freezing', [y - 4, y + fontSize * 0.8].filter(at => at < bottom - 2), 0, true);
+  }
+  if (certain >= 0) write('Less certain', [fontSize * 0.9], doubtX, false);
 
   // Day names are HTML so that they can stick to the left edge while scrolling
   const days = document.createElement('div');

@@ -111,9 +111,8 @@ function renderChart(data, now) {
     const { wintry } = chartExtras(past, hours);
     box.querySelector('.key-snow').hidden = !wintry;
     box.querySelector('.key-snow').textContent = wintry;
-    // Shorter words when there is one more, so the key stays on one line
+    // A shorter word when there is one more, so the key stays on one line
     box.querySelector('.key-bar').textContent = wintry ? 'Rain' : 'Rain chance';
-    box.querySelector('.key-fell').textContent = wintry ? 'Precip' : 'Rain';
     box.querySelector('.key-fell').hidden = !past.some(h => h.fell);
   };
   drawChart();

@@ -508,7 +508,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 
 #chart { margin: 0.45rem 0 0; font-size: 1.125rem; }
 #chart-key { display: flex; flex-wrap: wrap; gap: 0 0.8rem; align-content: start; min-height: 1.3em; margin: 0 0 0.3rem; font-size: 1rem; }
-.key-fell::before { width: 1.2rem; height: 0.7rem; background: var(--chance-bar); }
+.key-fell::before { width: 1.6rem; height: 0.7rem; background: linear-gradient(90deg, var(--chance-bar) 50%, var(--snow-bar) 50%); } /* rain and snow */
 #chart-key span::before { content: ""; display: inline-block; margin-right: 0.4rem; vertical-align: middle; }
 .key-line::before { width: 1.4rem; height: 4px; border-radius: 2px; background: var(--temperature-line); }
 .key-bar::before, .key-snow::before { width: 1.2rem; height: 0.9rem; border-radius: 3px; background: var(--chance-bar); opacity: 0.55; }
