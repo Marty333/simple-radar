@@ -34,27 +34,33 @@ else {
 
 /**
  * Runs `load` at each interval, sooner after a failure, and only while the app is visible
- * and `isActive()`. Returns a function that loads now if a load is due.
+ * and `isActive()`. Returns a function that loads now if a load is due; its `now()` loads
+ * in any case, and resolves true if that worked.
  */
 function keepFresh(load, interval, isActive = () => true) {
   let timer = 0;
   let due = 0;
-  let running = false;
+  let running = null;
   let again = false; // the internet came back during a load that may still fail
-  async function run() {
-    clearTimeout(timer);
-    if (document.hidden || running || !isActive()) return;
-    running = true;
+  async function once() {
     const ok = await load();
     const delay = ok ? interval : again ? 0 : RETRY_MS;
-    running = again = false;
+    running = null;
+    again = false;
     due = Date.now() + delay;
     timer = setTimeout(run, delay);
+    return ok;
+  }
+  function run() {
+    clearTimeout(timer);
+    if (!document.hidden && !running && isActive()) running = once();
+    return running;
   }
   const check = () => { if (Date.now() >= due) run(); };
+  check.now = run;
   document.addEventListener('visibilitychange', check);
   addEventListener('reconnected', () => {
-    again = running;
+    again = Boolean(running);
     run();
   });
   check();
@@ -160,7 +166,9 @@ function start(home) {
     if (visited) forecasts.delete(visited);
     visited = place;
     $('app').classList.toggle('visiting', Boolean(place));
-    $('home').textContent = place ? 'Home' : 'Recenter';
+    $('home').textContent = place ? 'Home' : '';
+    $('home').ariaLabel = $('home').title = place ? 'Home' : 'Recenter';
+    $('home').classList.toggle('round', !place);
   }
 
   /** Once the weather service knows the spot: its town's name, or that it has no forecast there. */
@@ -248,7 +256,11 @@ function start(home) {
   new ResizeObserver(radar.resized).observe($('map'));
 
   for (const arrow of arrows) onTap(arrow, () => step(arrow.classList.contains('next') ? 1 : -1));
-  const details = setupDetails(step);
+  const details = setupDetails(step, async () => {
+    // Not the tides, which stay right for days
+    const results = await Promise.all(forecastFor(viewing()).checks.slice(0, 3).map(check => check.now()));
+    return results.every(ok => ok !== false);
+  });
   onTap($('alert-banner'), () => { details.show(); expandTop(); });
   setupPlaces({
     places: () => places,

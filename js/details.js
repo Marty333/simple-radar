@@ -4,6 +4,7 @@ import { renderTides } from './tides.js';
 import { createShade } from './shade.js';
 import { drawIcon, iconName, skyName, weatherIcon } from './icons.js';
 import { currentConditions, pastHours } from './nws.js';
+import { setupPull } from './pull.js';
 import { summaryLine, upcoming, clock, precipitationKind, withoutChance } from './summary.js';
 
 const SWIPE_PX = 50;
@@ -229,7 +230,7 @@ function onDrag(strip, { move, end = () => {}, scrolls = false }) {
 }
 
 /** Opening adds one history entry, and every way of closing goes back over it. */
-export function setupDetails(stepPlace) {
+export function setupDetails(stepPlace, refresh) {
   const pane = $('details');
   let open = false;
   let leaving = false;
@@ -328,6 +329,8 @@ export function setupDetails(stepPlace) {
       return true;
     },
   });
+
+  setupPull({ page: $('details-page'), scroller: $('details-scroll'), header: $('details-header'), strip: $('pull'), refresh });
 
   let chartWidth = 0;
   new ResizeObserver(([entry]) => {

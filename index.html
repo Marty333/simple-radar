@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://iem.weather.im" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=b08e04e616">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=b08e04e616","./js/basemap.js":"./js/basemap.js?v=b08e04e616","./js/chart.js":"./js/chart.js?v=b08e04e616","./js/config.js":"./js/config.js?v=b08e04e616","./js/details.js":"./js/details.js?v=b08e04e616","./js/echoes.js":"./js/echoes.js?v=b08e04e616","./js/future.js":"./js/future.js?v=b08e04e616","./js/grib.js":"./js/grib.js?v=b08e04e616","./js/icons.js":"./js/icons.js?v=b08e04e616","./js/iem.js":"./js/iem.js?v=b08e04e616","./js/local.js":"./js/local.js?v=b08e04e616","./js/main.js":"./js/main.js?v=b08e04e616","./js/net.js":"./js/net.js?v=b08e04e616","./js/nws.js":"./js/nws.js?v=b08e04e616","./js/online.js":"./js/online.js?v=b08e04e616","./js/outlook.js":"./js/outlook.js?v=b08e04e616","./js/places.js":"./js/places.js?v=b08e04e616","./js/radar.js":"./js/radar.js?v=b08e04e616","./js/search.js":"./js/search.js?v=b08e04e616","./js/shade.js":"./js/shade.js?v=b08e04e616","./js/summary.js":"./js/summary.js?v=b08e04e616","./js/theme.js":"./js/theme.js?v=b08e04e616","./js/tides.js":"./js/tides.js?v=b08e04e616","./js/timeline.js":"./js/timeline.js?v=b08e04e616","./js/update.js":"./js/update.js?v=b08e04e616","./js/visit.js":"./js/visit.js?v=b08e04e616","./js/wind.js":"./js/wind.js?v=b08e04e616","./js/windfield.js":"./js/windfield.js?v=b08e04e616"}}</script>
-  <script src="js/theme.js?v=b08e04e616"></script>
+  <link rel="stylesheet" href="styles.css?v=0f2fc27763">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=0f2fc27763","./js/basemap.js":"./js/basemap.js?v=0f2fc27763","./js/chart.js":"./js/chart.js?v=0f2fc27763","./js/config.js":"./js/config.js?v=0f2fc27763","./js/details.js":"./js/details.js?v=0f2fc27763","./js/echoes.js":"./js/echoes.js?v=0f2fc27763","./js/future.js":"./js/future.js?v=0f2fc27763","./js/grib.js":"./js/grib.js?v=0f2fc27763","./js/icons.js":"./js/icons.js?v=0f2fc27763","./js/iem.js":"./js/iem.js?v=0f2fc27763","./js/local.js":"./js/local.js?v=0f2fc27763","./js/main.js":"./js/main.js?v=0f2fc27763","./js/net.js":"./js/net.js?v=0f2fc27763","./js/nws.js":"./js/nws.js?v=0f2fc27763","./js/online.js":"./js/online.js?v=0f2fc27763","./js/outlook.js":"./js/outlook.js?v=0f2fc27763","./js/places.js":"./js/places.js?v=0f2fc27763","./js/pull.js":"./js/pull.js?v=0f2fc27763","./js/radar.js":"./js/radar.js?v=0f2fc27763","./js/search.js":"./js/search.js?v=0f2fc27763","./js/shade.js":"./js/shade.js?v=0f2fc27763","./js/summary.js":"./js/summary.js?v=0f2fc27763","./js/theme.js":"./js/theme.js?v=0f2fc27763","./js/tides.js":"./js/tides.js?v=0f2fc27763","./js/timeline.js":"./js/timeline.js?v=0f2fc27763","./js/update.js":"./js/update.js?v=0f2fc27763","./js/visit.js":"./js/visit.js?v=0f2fc27763","./js/wind.js":"./js/wind.js?v=0f2fc27763","./js/windfield.js":"./js/windfield.js?v=0f2fc27763"}}</script>
+  <script src="js/theme.js?v=0f2fc27763"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=b08e04e616"></script>
+  <script type="module" src="js/main.js?v=0f2fc27763"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -54,7 +54,7 @@
       <p id="map-note" role="status" hidden></p>
       <div id="crosshair" hidden></div>
       <button id="here" class="btn" type="button">Weather here</button>
-      <button id="home" class="btn" type="button">Recenter</button>
+      <button id="home" class="btn round" type="button" aria-label="Recenter" title="Recenter"></button>
       <button id="wind" class="btn round" type="button" aria-label="Show wind" title="Show wind"></button>
       <button id="places-button" class="btn round" type="button" aria-label="Places" title="Places"></button>
       <button id="locate" class="btn round" type="button" aria-label="Show my location" title="Show my location"></button>
@@ -99,6 +99,7 @@
       </div>
       <button class="arrow next" type="button" hidden></button>
     </header>
+    <p id="pull" role="status"></p>
     <div id="details-scroll">
       <div id="alerts"></div>
       <div id="chart">

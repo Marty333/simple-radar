@@ -210,7 +210,7 @@ button { font: inherit; }
 #now[aria-pressed="true"] { background: var(--button-text); border-color: transparent; color: var(--button); }
 
 /* Only there when the map has been moved */
-#home { position: absolute; right: 0.5rem; bottom: calc(2rem + 244px); visibility: hidden; box-shadow: var(--shadow); }
+#home { position: absolute; right: 0.5rem; bottom: calc(2rem + 240px); visibility: hidden; box-shadow: var(--shadow); }
 #home.needed, .visiting #home { visibility: visible; }
 #here { position: absolute; left: 0.5rem; bottom: calc(2rem + 40px); box-shadow: var(--shadow); }
 #here::before { display: none; }
@@ -272,6 +272,7 @@ button { font: inherit; }
 #play.paused { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z'/%3E%3C/svg%3E"); }
 #back { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='M4 16l8-8 8 8'/%3E%3C/svg%3E"); }
 #home { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 12h3v8a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-8h3z'/%3E%3C/svg%3E"); }
+#home.round { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3 8.500V3h5.500M15.500 3H21v5.500M21 15.500V21h-5.500M8.500 21H3v-5.500'/%3E%3C/svg%3E"); }
 #places-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z'/%3E%3C/svg%3E"); }
 #wind { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' d='M2.500 9H13a3 3 0 1 0-2.900-3.800M2.500 13.500H18.500a3 3 0 1 1-2.900 3.800M2.500 18H10'/%3E%3C/svg%3E"); }
 .windy #wind { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.200C9 6.800 5.500 10.800 5.500 15a6.500 6.500 0 0 0 13 0c0-4.200-3.500-8.200-6.500-12.800z'/%3E%3C/svg%3E"); }
@@ -285,7 +286,7 @@ button { font: inherit; }
   #strengths { width: 3rem !important; }
   #timeline { order: -1; flex-basis: 100%; }
   #controls { gap: 0.4rem 0.75rem; padding: 0.4rem 0.75rem; }
-  #home::before { display: none; }
+  #home:not(.round)::before { display: none; }
 }
 
 .btn:active { background: var(--button-active); }
@@ -488,6 +489,20 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
 }
 #details h2 { margin: 0.8rem 0 0.15rem; font-size: 1.4rem; }
 
+#pull {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bar);
+  font-weight: 600;
+  transition: height 0.2s;
+}
+#pull.pulling { transition: none; }
+
 /* Every place takes the same room here, so that changing place doesn't move anything */
 .rows { margin: 0; padding: 0; list-style: none; }
 .row {
@@ -627,7 +642,7 @@ button:focus-visible { outline: 4px solid var(--button-text); outline-offset: 2p
   #locate { bottom: 2rem; }
   #places-button { bottom: calc(2rem + 80px); }
   #wind { right: calc(0.5rem + 80px); bottom: 2rem; }
-  #home { right: calc(0.5rem + 80px); bottom: calc(2rem + 70px); }
+  #home { right: calc(0.5rem + 80px); bottom: calc(2rem + 80px); }
 }
 #details { container-type: inline-size; }
 @container (max-width: 17em) {
