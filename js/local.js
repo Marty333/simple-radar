@@ -1,5 +1,6 @@
 // What really happened at the spot itself. The airports that report to the National Weather
 // Service can be 30 miles off, too far to say whether it rained here.
+import { iem } from './iem.js';
 import { getJson } from './net.js';
 import { windText } from './summary.js';
 
@@ -96,7 +97,7 @@ export async function rainEstimate(place, since) {
     { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(time);
   const days = [...new Set([day(since), day(Date.now())])];
   const files = await Promise.all(days.map(d =>
-    getJson(`https://mesonet.agron.iastate.edu/iemre/hourly/${d}/${place.lat}/${place.lon}/json`, 1)));
+    getJson(`${iem()}/iemre/hourly/${d}/${place.lat}/${place.lon}/json`, 1)));
   const rain = new Map(files.flatMap(parseRainEstimate));
   if (!rain.size) throw new Error('No rain estimate');
   return rain;

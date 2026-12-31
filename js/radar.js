@@ -1,9 +1,9 @@
 import { addBaseMap } from './basemap.js';
 import { TILE, frozenIn, isFaint, paintMeasured, paintPredicted, readLevels } from './echoes.js';
 import { createFuture, futureTimes } from './future.js';
+import { iem, switchFrom } from './iem.js';
 import { getJson } from './net.js';
 
-const IEM = 'https://mesonet.agron.iastate.edu';
 const MINUTE = 60_000;
 const FRAME_COUNT = 12;
 const FRAME_STEP = 5 * MINUTE;
@@ -120,7 +120,7 @@ function createFutureLayer(options, forecast) {
 }
 
 async function fetchLatestTime() {
-  const json = await getJson(`${IEM}/data/gis/images/4326/USCOMP/n0q_0.json`);
+  const json = await getJson(`${iem()}/data/gis/images/4326/USCOMP/n0q_0.json`, 0, 12_000);
   const time = Date.parse(json.meta.valid);
   if (!Number.isFinite(time)) throw new Error('No radar time');
   return time;
@@ -264,7 +264,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onFa
   /** Adds a frame. Resolves true once all its tiles have loaded, false if they can't be. */
   function addFrame(time) {
     return new Promise(resolve => {
-      const layer = createRadarLayer(`${IEM}/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${stamp(time)}/{z}/{x}/{y}.png`, {
+      const layer = createRadarLayer(`${iem()}/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${stamp(time)}/{z}/{x}/{y}.png`, {
         ...BIG_TILES,
         pane: 'radar',
         opacity: 0,
@@ -299,6 +299,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onFa
   }
 
   async function refresh() {
+    const address = iem();
     updateStatus();
     future.refreshTypes();
     try {
@@ -335,6 +336,7 @@ export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onFa
     } catch {
       failed = true;
     } finally {
+      if (failed) switchFrom(address); // for the next try, soon after
       updateStatus();
     }
     return !failed;
