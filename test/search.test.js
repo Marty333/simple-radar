@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanQuery, parseTowns } from '../js/search.js';
-import { roughPlace } from '../js/visit.js';
+import { judgePosition, roughPlace } from '../js/visit.js';
 
 test('a state after the town gets the comma the service needs', () => {
   assert.deepEqual(['Springfield IL', 'springfield, il', ' St  Louis mo ', 'Denver', '80202', 'La Mesa', 'Santa Fe', 'De', ''].map(cleanQuery),
@@ -19,4 +19,8 @@ test('the county tells apart towns of the same name in one state', () => {
 });
 test('the phone\'s location is rounded before it is sent anywhere', () => {
   assert.deepEqual(roughPlace(39.7392358, -104.990251, 'Denver'), { lat: 39.74, lon: -104.99, name: 'Denver' });
+});
+test('old or vague positions are not trusted', () => {
+  const judge = (accuracy, age) => judgePosition({ coords: { accuracy }, timestamp: 1_000_000 - age }, 1_000_000);
+  assert.deepEqual([judge(20, 0), judge(3000, 0), judge(40_000, 0), judge(20, 3_600_000)], ['good', 'poor', 'no', 'no']);
 });

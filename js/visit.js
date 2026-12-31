@@ -4,12 +4,49 @@ import { makePlace } from './config.js';
 const NOTE_MS = 7000;
 const $ = id => document.getElementById(id);
 
-/** The phone's own location. Rejects with code 1 if that isn't allowed. */
+const GOOD_METERS = 1000;
+const POOR_METERS = 10_000; // worse than this could name the wrong town
+const FRESH_MS = 60_000;
+const SEARCH_MS = 20_000;
+
+/** Whether a position is recent and exact enough to use at once, or only for want of a better one. */
+export function judgePosition({ coords, timestamp }, now) {
+  if (now - timestamp > FRESH_MS || coords.accuracy > POOR_METERS) return 'no';
+  return coords.accuracy <= GOOD_METERS ? 'good' : 'poor';
+}
+
+/**
+ * The phone's own location. Rejects with code 1 if that isn't allowed. The first answers can be
+ * rough guesses from cell towers, or left over from hours ago, so this keeps listening for a good one.
+ */
 function findPhone() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) reject(new Error('No location'));
-    // A rough fix is quick and plenty for the weather
-    else navigator.geolocation.getCurrentPosition(p => resolve([p.coords.latitude, p.coords.longitude]), reject, { timeout: 20_000, maximumAge: 60_000 });
+    if (!navigator.geolocation) {
+      reject(new Error('No location'));
+      return;
+    }
+    let best = null;
+    const stop = () => {
+      clearTimeout(timer);
+      navigator.geolocation.clearWatch(watch);
+    };
+    const use = ({ coords }) => resolve([coords.latitude, coords.longitude]);
+    const timer = setTimeout(() => {
+      stop();
+      if (best) use(best);
+      else reject(new Error('No position'));
+    }, SEARCH_MS);
+    const watch = navigator.geolocation.watchPosition(position => {
+      const verdict = judgePosition(position, Date.now());
+      if (verdict === 'good') {
+        stop();
+        use(position);
+      } else if (verdict === 'poor' && !(best?.coords.accuracy < position.coords.accuracy)) best = position;
+    }, error => {
+      if (error.code !== 1) return; // it may still find one
+      stop();
+      reject(error);
+    }, { enableHighAccuracy: true, maximumAge: 0 });
   });
 }
 
