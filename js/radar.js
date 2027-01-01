@@ -119,11 +119,19 @@ function createFutureLayer(options, forecast) {
   return layer;
 }
 
+/** The newest picture's time by the service's two lists; either may be missing or out of date. */
+export function newestTime(services, single) {
+  const listed = services?.services?.find(s => s.id === 'ridge_uscomp_n0q')?.utc_valid;
+  const times = [listed, single?.meta?.valid].map(Date.parse).filter(Number.isFinite);
+  if (!times.length) throw new Error('No radar time');
+  return Math.max(...times);
+}
+
 async function fetchLatestTime() {
-  const json = await getJson(`${iem()}/data/gis/images/4326/USCOMP/n0q_0.json`, 0, 12_000);
-  const time = Date.parse(json.meta.valid);
-  if (!Number.isFinite(time)) throw new Error('No radar time');
-  return time;
+  const address = iem();
+  const lists = await Promise.allSettled(['/json/tms.json', '/data/gis/images/4326/USCOMP/n0q_0.json']
+    .map(path => getJson(address + path, 0, 12_000)));
+  return newestTime(...lists.map(list => list.value));
 }
 
 export function createRadar(place, { onFrame, onStatus, onPlaying, onMoved, onFar, onKinds }) {

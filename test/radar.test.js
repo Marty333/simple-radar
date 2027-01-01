@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isFaint } from '../js/echoes.js';
-import { frameTimes, stamp, ageLabel, nextTime, whenLabel } from '../js/radar.js';
+import { frameTimes, stamp, ageLabel, nextTime, whenLabel, newestTime } from '../js/radar.js';
 
 const latest = Date.parse('2026-01-01T00:20:00Z');
 
@@ -34,4 +34,14 @@ test('hides faint echoes but keeps rain, hail and extreme colors', () => {
   for (const c of [[96, 180, 212], [67, 214, 126], [50, 115, 8], [8, 98, 10], [255, 226, 0], [170, 0, 0], [255, 234, 255]]) {
     assert.equal(isFaint(...c), false, `${c}`);
   }
+});
+
+test('the newest radar time survives an outdated or missing list', () => {
+  const services = { services: [{ id: 'ridge_uscomp_n0r', utc_valid: '2027-01-01T23:00:00Z' }, { id: 'ridge_uscomp_n0q', utc_valid: '2027-01-01T22:50:00Z' }] };
+  const single = { meta: { valid: '2027-01-01T21:55:00Z' } };
+  const time = Date.parse('2027-01-01T22:50:00Z');
+  assert.equal(newestTime(services, single), time);
+  assert.equal(newestTime(services, undefined), time);
+  assert.equal(newestTime(undefined, single), Date.parse('2027-01-01T21:55:00Z'));
+  assert.throws(() => newestTime(undefined, undefined));
 });
