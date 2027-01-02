@@ -19,7 +19,7 @@ export function setupPlaces(app) {
       if (i === app.current()) go.setAttribute('aria-current', 'true');
       go.addEventListener('click', () => { $('places').close(); app.select(i); });
       item.append(go);
-      if (i > 0) { // the first place comes from the setup link and always stays
+      if (i > 0) { // the first place is home and always stays
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'btn remove';

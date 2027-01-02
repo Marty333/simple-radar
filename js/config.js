@@ -27,12 +27,15 @@ export function isSetupLink(hash) {
   return p.has('lat') || p.has('lon');
 }
 
+export const saveHome = place => localStorage.setItem(KEY, JSON.stringify(place));
+export const forgetHome = () => localStorage.removeItem(KEY);
+
 /** Applies a setup link if there is one, then returns { place, badLink }. */
 export function loadPlace() {
   let badLink = false;
   if (isSetupLink(location.hash)) {
     const place = parseSetup(location.hash);
-    if (place) localStorage.setItem(KEY, JSON.stringify(place));
+    if (place) saveHome(place);
     else badLink = true;
     history.replaceState(null, '', location.pathname + location.search);
   }

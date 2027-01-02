@@ -60,6 +60,8 @@ body {
 
 #boot { margin: 0; padding: 2rem 1.25rem; }
 #setup { padding: 2rem 1.25rem; }
+#setup .btn { display: block; width: 100%; margin-top: 1rem; }
+#setup .btn[hidden] { display: none; }
 
 #app {
   container-type: inline-size;

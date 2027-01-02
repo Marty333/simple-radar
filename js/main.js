@@ -1,5 +1,5 @@
 import { createAlerts, current as mostSevereFirst, expandTop, renderAlerts } from './alerts.js';
-import { loadPlace, loadFavorites, saveFavorites } from './config.js';
+import { forgetHome, loadPlace, loadFavorites, saveFavorites, saveHome } from './config.js';
 import { oldDataText, onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
 import { connection, watchConnection } from './online.js';
@@ -7,7 +7,8 @@ import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 import { setupTimeline } from './timeline.js';
 import { setupUpdates } from './update.js';
-import { setupVisits } from './visit.js';
+import { PHONE_NAME, setupVisits } from './visit.js';
+import { welcome } from './welcome.js';
 import { createWind } from './wind.js';
 
 const RADAR_MS = 5 * 60_000;
@@ -27,10 +28,7 @@ setupUpdates(() => Boolean(document.querySelector('dialog[open], .adding, .visit
 $('boot').hidden = true;
 const { place, badLink } = loadPlace();
 if (place) start(place);
-else {
-  if (badLink) $('setup-message').textContent = 'That setup link did not work. Please ask for a new one.';
-  $('setup').hidden = false;
-}
+else welcome(badLink);
 
 /**
  * Runs `load` at each interval, sooner after a failure, and only while the app is visible
@@ -84,6 +82,7 @@ function start(home) {
       const isActive = () => viewing() === place;
       const weather = createWeather(place, data => {
         if (place === visited) settleVisit(place, data);
+        else if (place === home && home.name === PHONE_NAME) settleHome(data);
         if (isActive()) {
           render(data);
           wind.relabel();
@@ -179,6 +178,21 @@ function start(home) {
     } else if (town && place.name !== town) {
       place.name = $('bar-name').textContent = $('details-name').textContent = town;
       radar.rename(town);
+    }
+  }
+
+  /** The same for a home that came from the phone's location. */
+  function settleHome({ town, nowhere }) {
+    if (nowhere) {
+      forgetHome(); // the next opening asks again
+      visits.note('There is no forecast for your location. You can add a town with the Places button.');
+    } else if (town) {
+      home.name = town;
+      saveHome(home);
+      if (viewing() === home) {
+        $('bar-name').textContent = $('details-name').textContent = town;
+        radar.rename(town);
+      }
     }
   }
 

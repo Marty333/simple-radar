@@ -8,6 +8,10 @@ const GOOD_METERS = 1000;
 const POOR_METERS = 10_000; // worse than this could name the wrong town
 const FRESH_MS = 60_000;
 const SEARCH_MS = 20_000;
+const ASK_MS = 120_000; // while the phone asks for permission
+
+/** What the phone's location is called until its town is known. */
+export const PHONE_NAME = 'My location';
 
 /** Whether a position is recent and exact enough to use at once, or only for want of a better one. */
 export function judgePosition({ coords, timestamp }, now) {
@@ -19,23 +23,35 @@ export function judgePosition({ coords, timestamp }, now) {
  * The phone's own location. Rejects with code 1 if that isn't allowed. The first answers can be
  * rough guesses from cell towers, or left over from hours ago, so this keeps listening for a good one.
  */
-function findPhone() {
+export function findPhone() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error('No location'));
       return;
     }
     let best = null;
+    let ended = false;
     const stop = () => {
+      ended = true;
       clearTimeout(timer);
       navigator.geolocation.clearWatch(watch);
     };
     const use = ({ coords }) => resolve([coords.latitude, coords.longitude]);
-    const timer = setTimeout(() => {
+    const giveUp = () => {
       stop();
       if (best) use(best);
       else reject(new Error('No position'));
-    }, SEARCH_MS);
+    };
+    let timer = setTimeout(giveUp, ASK_MS);
+    const hurry = () => { // the search itself only starts with permission
+      if (ended) return;
+      clearTimeout(timer);
+      timer = setTimeout(giveUp, SEARCH_MS);
+    };
+    Promise.resolve(navigator.permissions?.query({ name: 'geolocation' })).then(permission => {
+      if (permission?.state === 'prompt') permission.addEventListener('change', hurry, { once: true });
+      else hurry();
+    }, hurry);
     const watch = navigator.geolocation.watchPosition(position => {
       const verdict = judgePosition(position, Date.now());
       if (verdict === 'good') {
@@ -70,7 +86,7 @@ export function setupVisits({ mapCenter, visit }) {
   }
 
   function show(lat, lon, isPhone) {
-    const place = isPhone ? roughPlace(lat, lon, 'My location') : makePlace(lat, lon, 'This spot');
+    const place = isPhone ? roughPlace(lat, lon, PHONE_NAME) : makePlace(lat, lon, 'This spot');
     note(place ? '' : isPhone ? 'This app only covers the lower 48 states.' : 'Please choose a spot in the lower 48 states.');
     if (place) visit(place, isPhone ? [lat, lon] : null);
   }

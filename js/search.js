@@ -28,13 +28,15 @@ async function findTowns(query) {
   return parseTowns(await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=40&language=en&format=json&countryCode=US`, 0, 10_000));
 }
 
-/** Returns a function that opens the search. `onPick` gets the chosen place; `onMap` is called to choose on the map instead. */
+/** Returns a function that opens the search. `onPick` gets the chosen place; `onMap`, if given, is called to choose on the map instead. */
 export function setupSearch({ onPick, onMap }) {
   const dialog = $('search-dialog');
   const input = $('search-text');
   let timer = 0;
   let asked = 0; // only the newest answer counts
   let query = '';
+  const orMap = onMap ? ', or use the map' : '';
+  $('search-map').hidden = !onMap;
 
   function say(text) {
     $('search-status').textContent = text;
@@ -58,7 +60,7 @@ export function setupSearch({ onPick, onMap }) {
     try { towns = await findTowns(query); } catch { failed = true; }
     if (mine !== asked) return;
     if (failed) query = ''; // the same words may be tried again
-    say(failed ? 'Search isn’t working right now. Try again, or use the map.' : towns.length ? '' : 'No town found. Check the spelling, or use the map.');
+    say(failed ? `Search isn’t working right now. Try again${orMap}.` : towns.length ? '' : `No town found. Check the spelling${orMap}.`);
     $('search-results').replaceChildren(...towns.map(({ place, detail }) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
