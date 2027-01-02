@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://iem.weather.im" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=b5126b4c56">
-  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=b5126b4c56","./js/basemap.js":"./js/basemap.js?v=b5126b4c56","./js/chart.js":"./js/chart.js?v=b5126b4c56","./js/config.js":"./js/config.js?v=b5126b4c56","./js/details.js":"./js/details.js?v=b5126b4c56","./js/echoes.js":"./js/echoes.js?v=b5126b4c56","./js/future.js":"./js/future.js?v=b5126b4c56","./js/grib.js":"./js/grib.js?v=b5126b4c56","./js/icons.js":"./js/icons.js?v=b5126b4c56","./js/iem.js":"./js/iem.js?v=b5126b4c56","./js/local.js":"./js/local.js?v=b5126b4c56","./js/main.js":"./js/main.js?v=b5126b4c56","./js/net.js":"./js/net.js?v=b5126b4c56","./js/nws.js":"./js/nws.js?v=b5126b4c56","./js/online.js":"./js/online.js?v=b5126b4c56","./js/outlook.js":"./js/outlook.js?v=b5126b4c56","./js/places.js":"./js/places.js?v=b5126b4c56","./js/pull.js":"./js/pull.js?v=b5126b4c56","./js/radar.js":"./js/radar.js?v=b5126b4c56","./js/search.js":"./js/search.js?v=b5126b4c56","./js/shade.js":"./js/shade.js?v=b5126b4c56","./js/summary.js":"./js/summary.js?v=b5126b4c56","./js/theme.js":"./js/theme.js?v=b5126b4c56","./js/tides.js":"./js/tides.js?v=b5126b4c56","./js/timeline.js":"./js/timeline.js?v=b5126b4c56","./js/update.js":"./js/update.js?v=b5126b4c56","./js/visit.js":"./js/visit.js?v=b5126b4c56","./js/welcome.js":"./js/welcome.js?v=b5126b4c56","./js/wind.js":"./js/wind.js?v=b5126b4c56","./js/windfield.js":"./js/windfield.js?v=b5126b4c56"}}</script>
-  <script src="js/theme.js?v=b5126b4c56"></script>
+  <link rel="stylesheet" href="styles.css?v=60eefebf02">
+  <script type="importmap">{"imports":{"./js/alerts.js":"./js/alerts.js?v=60eefebf02","./js/basemap.js":"./js/basemap.js?v=60eefebf02","./js/chart.js":"./js/chart.js?v=60eefebf02","./js/config.js":"./js/config.js?v=60eefebf02","./js/details.js":"./js/details.js?v=60eefebf02","./js/echoes.js":"./js/echoes.js?v=60eefebf02","./js/future.js":"./js/future.js?v=60eefebf02","./js/grib.js":"./js/grib.js?v=60eefebf02","./js/icons.js":"./js/icons.js?v=60eefebf02","./js/iem.js":"./js/iem.js?v=60eefebf02","./js/local.js":"./js/local.js?v=60eefebf02","./js/main.js":"./js/main.js?v=60eefebf02","./js/net.js":"./js/net.js?v=60eefebf02","./js/nws.js":"./js/nws.js?v=60eefebf02","./js/online.js":"./js/online.js?v=60eefebf02","./js/outlook.js":"./js/outlook.js?v=60eefebf02","./js/places.js":"./js/places.js?v=60eefebf02","./js/pull.js":"./js/pull.js?v=60eefebf02","./js/radar.js":"./js/radar.js?v=60eefebf02","./js/search.js":"./js/search.js?v=60eefebf02","./js/shade.js":"./js/shade.js?v=60eefebf02","./js/summary.js":"./js/summary.js?v=60eefebf02","./js/theme.js":"./js/theme.js?v=60eefebf02","./js/tides.js":"./js/tides.js?v=60eefebf02","./js/timeline.js":"./js/timeline.js?v=60eefebf02","./js/update.js":"./js/update.js?v=60eefebf02","./js/visit.js":"./js/visit.js?v=60eefebf02","./js/welcome.js":"./js/welcome.js?v=60eefebf02","./js/wind.js":"./js/wind.js?v=60eefebf02","./js/windfield.js":"./js/windfield.js?v=60eefebf02"}}</script>
+  <script src="js/theme.js?v=60eefebf02"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/main.js?v=b5126b4c56"></script>
+  <script type="module" src="js/main.js?v=60eefebf02"></script>
 </head>
 <body>
   <p id="boot">Loading…</p>
@@ -22,6 +22,7 @@
   <main id="setup" hidden>
     <h1>Simple Weather</h1>
     <p id="setup-message" role="status"></p>
+    <button id="setup-yes" class="btn primary" type="button" hidden>Yes</button>
     <button id="setup-locate" class="btn primary" type="button" hidden>Use my location</button>
     <button id="setup-search" class="btn" type="button">Choose my town</button>
   </main>
@@ -141,6 +142,7 @@
     <h2 id="places-title">Places</h2>
     <ul id="places-list"></ul>
     <button id="add-place" class="btn" type="button">Add a place</button>
+    <button id="make-home" class="btn" type="button" hidden></button>
     <button id="places-close" class="btn primary" type="button">Close</button>
     <button id="refresh" type="button"></button>
   </dialog>

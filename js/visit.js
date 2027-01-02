@@ -10,9 +10,6 @@ const FRESH_MS = 60_000;
 const SEARCH_MS = 20_000;
 const ASK_MS = 120_000; // while the phone asks for permission
 
-/** What the phone's location is called until its town is known. */
-export const PHONE_NAME = 'My location';
-
 /** Whether a position is recent and exact enough to use at once, or only for want of a better one. */
 export function judgePosition({ coords, timestamp }, now) {
   if (now - timestamp > FRESH_MS || coords.accuracy > POOR_METERS) return 'no';
@@ -86,7 +83,7 @@ export function setupVisits({ mapCenter, visit }) {
   }
 
   function show(lat, lon, isPhone) {
-    const place = isPhone ? roughPlace(lat, lon, PHONE_NAME) : makePlace(lat, lon, 'This spot');
+    const place = isPhone ? roughPlace(lat, lon, 'My location') : makePlace(lat, lon, 'This spot');
     note(place ? '' : isPhone ? 'This app only covers the lower 48 states.' : 'Please choose a spot in the lower 48 states.');
     if (place) visit(place, isPhone ? [lat, lon] : null);
   }

@@ -1,5 +1,5 @@
 import { createAlerts, current as mostSevereFirst, expandTop, renderAlerts } from './alerts.js';
-import { forgetHome, loadPlace, loadFavorites, saveFavorites, saveHome } from './config.js';
+import { MAX_FAVORITES, loadPlace, loadFavorites, saveFavorites, saveHome } from './config.js';
 import { oldDataText, onTap, render, setupDetails } from './details.js';
 import { createWeather } from './nws.js';
 import { connection, watchConnection } from './online.js';
@@ -7,7 +7,7 @@ import { setupPlaces } from './places.js';
 import { createRadar } from './radar.js';
 import { setupTimeline } from './timeline.js';
 import { setupUpdates } from './update.js';
-import { PHONE_NAME, setupVisits } from './visit.js';
+import { setupVisits } from './visit.js';
 import { welcome } from './welcome.js';
 import { createWind } from './wind.js';
 
@@ -82,7 +82,6 @@ function start(home) {
       const isActive = () => viewing() === place;
       const weather = createWeather(place, data => {
         if (place === visited) settleVisit(place, data);
-        else if (place === home && home.name === PHONE_NAME) settleHome(data);
         if (isActive()) {
           render(data);
           wind.relabel();
@@ -181,21 +180,6 @@ function start(home) {
     }
   }
 
-  /** The same for a home that came from the phone's location. */
-  function settleHome({ town, nowhere }) {
-    if (nowhere) {
-      forgetHome(); // the next opening asks again
-      visits.note('There is no forecast for your location. You can add a town with the Places button.');
-    } else if (town) {
-      home.name = town;
-      saveHome(home);
-      if (viewing() === home) {
-        $('bar-name').textContent = $('details-name').textContent = town;
-        radar.rename(town);
-      }
-    }
-  }
-
   function select(i) {
     visits.cancel();
     setVisited(null);
@@ -284,6 +268,17 @@ function start(home) {
       places.push(place);
       saveFavorites(places.slice(1));
       select(places.length - 1);
+    },
+    /** The place showing, if it could become home. */
+    candidate() {
+      const place = viewing();
+      const isNew = place === visited;
+      return place === home || (isNew && (!forecastFor(place).weather.data.town || places.length > MAX_FAVORITES)) ? null : place;
+    },
+    makeHome(place) {
+      saveFavorites(places.filter(p => p !== place)); // the old home stays in the list
+      saveHome(place);
+      location.reload();
     },
     remove(i) {
       const viewed = places[current];

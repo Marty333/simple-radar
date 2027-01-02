@@ -5,9 +5,10 @@ import { setupSearch } from './search.js';
 
 const $ = id => document.getElementById(id);
 
-/** `app` supplies places(), current() (-1 if none of them is showing), select(i), add(place), remove(i), mapCenter(), choosing(on) and recenter(). */
+/** `app` supplies places(), current() (-1 if none of them is showing), select(i), add(place), remove(i), candidate(), makeHome(place), mapCenter(), choosing(on) and recenter(). */
 export function setupPlaces(app) {
   let watcher = null;
+  let candidate = null;
 
   function list() {
     $('places-list').replaceChildren(...app.places().map((place, i) => {
@@ -19,6 +20,7 @@ export function setupPlaces(app) {
       if (i === app.current()) go.setAttribute('aria-current', 'true');
       go.addEventListener('click', () => { $('places').close(); app.select(i); });
       item.append(go);
+      if (i === 0) go.classList.add('is-home');
       if (i > 0) { // the first place is home and always stays
         const remove = document.createElement('button');
         remove.type = 'button';
@@ -39,6 +41,10 @@ export function setupPlaces(app) {
       }
       return item;
     }));
+    candidate = app.candidate();
+    $('make-home').hidden = !candidate;
+    $('make-home').classList.remove('sure');
+    $('make-home').textContent = candidate ? `Make ${candidate.name} my Home` : '';
     $('add-place').disabled = app.places().length > MAX_FAVORITES;
   }
 
@@ -60,6 +66,14 @@ export function setupPlaces(app) {
   }
 
   $('places-button').addEventListener('click', () => { list(); $('places').showModal(); });
+  $('make-home').addEventListener('click', () => {
+    if ($('make-home').classList.contains('sure')) {
+      app.makeHome(candidate);
+      return;
+    }
+    $('make-home').classList.add('sure');
+    $('make-home').textContent = `Sure? The app will open on ${candidate.name}.`;
+  });
   $('places-close').addEventListener('click', () => $('places').close());
   const openSearch = setupSearch({ onPick: app.add, onMap: () => setAdding(true) });
   $('add-place').addEventListener('click', () => { $('places').close(); openSearch(); });

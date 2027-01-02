@@ -28,7 +28,6 @@ export function isSetupLink(hash) {
 }
 
 export const saveHome = place => localStorage.setItem(KEY, JSON.stringify(place));
-export const forgetHome = () => localStorage.removeItem(KEY);
 
 /** Applies a setup link if there is one, then returns { place, badLink }. */
 export function loadPlace() {
